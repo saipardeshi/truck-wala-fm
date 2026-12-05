@@ -1,0 +1,86 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { loadYouTubeApi } from './youtube.js'
+
+// YT.PlayerState values → names the UI uses.
+const STATES = {
+  [-1]: 'unstarted',
+  0: 'ended',
+  1: 'playing',
+  2: 'paused',
+  3: 'buffering',
+  5: 'cued',
+}
+
+/**
+ * Mounts a YouTube IFrame player inside the element `hostRef` points to.
+ * `onEnded` and `onError` always see the latest values passed in.
+ */
+export function useYouTubePlayer({ enabled, onEnded, onError }) {
+  const hostRef = useRef(null)
+  const playerRef = useRef(null)
+  const callbacksRef = useRef({ onEnded, onError })
+  const [ready, setReady] = useState(false)
+  const [status, setStatus] = useState('unstarted')
+  const [loadError, setLoadError] = useState(null)
+
+  useEffect(() => {
+    callbacksRef.current = { onEnded, onError }
+  })
+
+  useEffect(() => {
+    if (!enabled) return
+    const host = hostRef.current
+    let cancelled = false
+    let player = null
+
+    loadYouTubeApi()
+      .then((YT) => {
+        if (cancelled) return
+        // The API swaps the element it is given for an <iframe>, so hand it a
+        // throwaway child rather than a node React manages.
+        const mount = document.createElement('div')
+        host.append(mount)
+        player = new YT.Player(mount, {
+          width: '100%',
+          height: '100%',
+          playerVars: {
+            playsinline: 1,
+            rel: 0,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: () => {
+              if (cancelled) return
+              playerRef.current = player
+              setReady(true)
+            },
+            onStateChange: ({ data }) => {
+              const next = STATES[data] ?? 'unstarted'
+              setStatus(next)
+              if (next === 'ended') callbacksRef.current.onEnded?.()
+            },
+            onError: ({ data }) => callbacksRef.current.onError?.(data),
+          },
+        })
+      })
+      .catch((error) => {
+        if (!cancelled) setLoadError(error)
+      })
+
+    return () => {
+      cancelled = true
+      playerRef.current = null
+      setReady(false)
+      setStatus('unstarted')
+      player?.destroy()
+      host.replaceChildren()
+    }
+  }, [enabled])
+
+  const load = useCallback((id) => playerRef.current?.loadVideoById(id), [])
+  const cue = useCallback((id) => playerRef.current?.cueVideoById(id), [])
+  const play = useCallback(() => playerRef.current?.playVideo(), [])
+  const pause = useCallback(() => playerRef.current?.pauseVideo(), [])
+
+  return { hostRef, ready, status, loadError, load, cue, play, pause }
+}

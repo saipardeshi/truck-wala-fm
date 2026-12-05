@@ -1,0 +1,85 @@
+# Truck Wala FM · ट्रक वाला FM
+
+_Lambi sadak, purane gaane._ A web radio for 90s Bollywood songs, dressed up in
+hand-painted truck art on a night highway. Songs play through YouTube's embedded
+player.
+
+## Run it
+
+```sh
+npm install
+npm run dev
+```
+
+## The songs
+
+The playlist has two parts, joined in [`src/songs.js`](src/songs.js):
+
+- **Favourites:** 12 hand-picked 90s Bollywood songs written out in
+  `songs.js`. They play first. Each points at the official upload on the
+  label's or producer's YouTube channel (Ishtar Music, Tips, T-Series, YRF,
+  Sony Music India, Vidhu Vinod Chopra Films).
+- **The big list:** famous 1990–2005 film songs in
+  [`src/songs.generated.json`](src/songs.generated.json), built by
+  `npm run playlist` (below). Don't edit it by hand; rebuild it.
+
+The song list has a search box (title, film, singer or year; spelling
+variations like "Dheere" / "Dhire" still match, and Enter plays the first
+match) and a Shuffle toggle. In shuffle mode, Previous goes back through the
+songs you actually heard.
+
+To add or swap a favourite, give it the YouTube video ID (the 11 characters after
+`watch?v=`) or the whole YouTube link:
+
+```js
+{ title: 'Tujhe Dekha Toh', film: 'Dilwale Dulhania Le Jayenge', year: 1995, singer: 'Lata Mangeshkar, Kumar Sanu', videoId: 'cNV5hLSa9H8' },
+```
+
+Songs without an ID show as "ID chahiye" in the list and are skipped. Some
+videos don't allow embedding; the player shows a message when you hit one, so
+pick another upload of that song.
+
+## Building the big playlist
+
+`npm run playlist` collects songs from the official YouTube channels of the
+big film-music labels (T-Series, Tips, Ishtar, Sony Music India, Saregama,
+YRF, Zee Music, Rajshri, Shemaroo, Universal). It keeps only songs from Hindi
+films released 1990–2005 (checked against Wikipedia's yearly film lists), skips
+jukeboxes, remixes, covers, trailers and scenes, and keeps one upload per song.
+It also checks that every video is public, embeddable, not age-restricted,
+playable in India, and between 2½ and 12 minutes long. The most-viewed songs
+win.
+
+It needs a free YouTube Data API v3 key:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a
+   project, enable **YouTube Data API v3**, and create an **API key**
+   (APIs & Services → Credentials).
+2. Create a file named `.env.local` in the project folder with one line:
+
+   ```sh
+   YT_API_KEY=your-key-here
+   ```
+
+   `.env.local` is git-ignored, and the key is only used by the script; it is
+   never bundled into the app.
+3. Run it:
+
+   ```sh
+   npm run playlist                  # writes 1000 songs to src/songs.generated.json
+   npm run playlist -- --limit 500   # a different size
+   ```
+
+A full run uses a few thousand of the key's 10,000 free daily quota units.
+Responses are cached in `node_modules/.cache/truck-wala-fm`, so re-runs on the
+same day cost almost nothing. If a video turns out not to play in the app, add
+its ID to [`scripts/embed-blocklist.json`](scripts/embed-blocklist.json) and run
+the script again.
+
+## Scripts
+
+- `npm run dev`: start the dev server
+- `npm run build`: production build into `dist/`
+- `npm run lint`: lint with oxlint
+- `npm run preview`: serve the production build
+- `npm run playlist`: rebuild `src/songs.generated.json` (needs `YT_API_KEY`)
