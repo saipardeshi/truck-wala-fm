@@ -54,6 +54,53 @@ export function ShuffleIcon() {
   )
 }
 
+export function TvIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect x="3" y="6" width="18" height="12.5" rx="2.4" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path d="M8.5 2.8 12 6l3.5-3.2M8 21.2h8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function SteeringIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <circle cx="12" cy="12" r="2.4" fill="currentColor" />
+      <path d="M3.6 10.6c3 .9 5.6 1 8.4 1s5.4-.1 8.4-1M12 14.4V20.6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function ListIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M9 6.5h11M9 12h11M9 17.5h11" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="4.6" cy="6.5" r="1.6" fill="currentColor" />
+      <circle cx="4.6" cy="12" r="1.6" fill="currentColor" />
+      <circle cx="4.6" cy="17.5" r="1.6" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function RainIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M7 14.5a4.5 4.5 0 0 1-.6-8.96A5.6 5.6 0 0 1 17.2 7.1 3.7 3.7 0 0 1 17 14.5Z" fill="currentColor" />
+      <path d="m8 17.5-1 2.6M12.4 17.5l-1 2.6M16.8 17.5l-1 2.6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function SkyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12.4 3.2a8.8 8.8 0 1 0 8.4 11.6 7 7 0 0 1-8.4-11.6Z" fill="currentColor" />
+    </svg>
+  )
+}
+
 export function NextIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

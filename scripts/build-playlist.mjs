@@ -55,7 +55,77 @@ const CHANNELS = [
 ]
 
 const SKIP_WORDS =
-  /\b(jukebox|non[- ]?stop|mash-?up|medley|remix|re-?mix|lo-?fi|slowed|reverb|8d|jhankar|karaoke|instrumental|cover|unplugged|recreat\w*|years of|teaser|trailer|promo|scene|dialogues?|full movie|movie clip|making of|behind the scenes|bts|#shorts|shorts|status|ringtone|bgm|best of|top \d+|back to back|hits of|playlist|compilation|reaction|tribute|live|concert|interview|rehearsal|dance cover|tutorial|female version|male version|version 2)\b/i
+  /\b(jukebox|non[- ]?stop|mash-?up|medley|remix|re-?mix|feat\.?|featuring|mix|re-?fix|dj|indi-?pop|non[- ]film|album|dubbed|hindi version|lo-?fi|slowed|reverb|8d|jhankar|karaoke|instrumental|cover|unplugged|recreat\w*|years of|teaser|trailer|promo|scene|dialogues?|full movie|movie clip|making of|behind the scenes|bts|#shorts|shorts|status|ringtone|bgm|best of|top \d+|back to back|hits of|playlist|compilation|reaction|tribute|live|concert|interview|rehearsal|dance cover|tutorial|female|male|(?:sad|happy|duet|solo) version|version 2|music video|originals?|reprise|remake|reloaded|revisited)\b/i
+
+// Singers, composers and actors who started after 2005. A title naming one is a
+// newer song, even when it also mentions an old film's name ("Muqabla | Street
+// Dancer 3D | Tanishk B"), so it is skipped.
+const MODERN_NAMES =
+  /\b(arijit|neha kakkar|jubin|darshan raval|guru randhawa|armaan malik|amaal mallik|tanishk|sachet|parampara thakur|karan aujla|b praak|asees kaur|dhvani bhanushali|honey singh|tulsi kumar|payal dev|vishal mishra|shashwat sachdev|aastha gill|akasa|stebin ben|raftaar|jasleen royal|sachin[- ]jigar|manan bhardwaj|rochak kohli|lijo george|shilpa rao|jonita gandhi|nikhita gandhi|diljit|pawan singh|javed[- ]mohsin|meet bros|kanika kapoor|jasmine sandlas|rashmeet kaur|vayu|ranveer|vicky kaushal|vicky k|bhumi|varun dhawan|varun d|shraddha kapoor|shraddha k|alia bhatt|kartik aaryan|tiger shroff|kiara advani|triptii|tripti dimri|anushka sharma|ayushmann|rajkummar|janhvi|ananya panday|disha patani|kriti sanon|kriti kharbanda|taapsee|nora fatehi|sara ali khan|sidharth malhotra|karan deol|sushant singh rajput|arjun kapoor|sonakshi|parineeti|jacqueline|ranbir|meezaan|pearl v puri|divya khosla|shehnaaz|ishaan khatter|sanya malhotra|radhika madan|yami gautam|ikka|nakash aziz|mohd\.? irfan|mohammed irfan|kunaal vermaa|hiten|dhruwal|priyanka chahar|prem\s*(?:&|and)\s*hardeep|ankit tiwari|yasser desai|millind gaba|harrdy sandhu|jassie gill|mithoon|palak muchhal|neeti mohan|papon|benny dayal|sukriti kakar|altamash faridi|jeet gannguli|rashmi virag|yohani|ammy virk|kangana|manoj muntashir|zain imam|nakaash aziz|devi sri prasad)\b/i
+
+// Films whose title is also a common name in credits ("Ajay - Atul", the actor
+// Abbas vs "Ab... Bas!", the band Sanam), or a deity in devotional uploads.
+// These only count when the video title states the film's year.
+const NAME_LIKE_FILMS = new Set(
+  ['Ajay', 'Vayu', 'Yash', 'Parampara', 'Ab... Bas!', 'Sanam', 'Krishna', 'Hanuman', 'Love', 'Mother'].map((t) =>
+    t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, ''),
+  ),
+)
+
+// 90s–2000s actors, so a part of the title that only names the cast is never
+// taken as the song's name ("Kal Ho Naa Ho (Title Track) | Shah Rukh Khan, …").
+const ACTORS = [
+  'Shah Rukh Khan', 'Shahrukh Khan', 'SRK', 'Salman Khan', 'Aamir Khan', 'Akshay Kumar',
+  'Ajay Devgn', 'Ajay Devgan', 'Govinda', 'Sunil Shetty', 'Suniel Shetty', 'Sanjay Dutt',
+  'Anil Kapoor', 'Jackie Shroff', 'Sunny Deol', 'Bobby Deol', 'Saif Ali Khan', 'Hrithik Roshan',
+  'Abhishek Bachchan', 'Amitabh Bachchan', 'Mithun Chakraborty', 'Rishi Kapoor', 'Sanjay Kapoor',
+  'Chandrachur Singh', 'Rahul Roy', 'Arshad Warsi', 'Akshaye Khanna', 'Vivek Oberoi',
+  'Fardeen Khan', 'Arjun Rampal', 'Shahid Kapoor', 'Tusshar Kapoor', 'Uday Chopra',
+  'John Abraham', 'Emraan Hashmi', 'Dino Morea', 'Aftab Shivdasani', 'Jimmy Shergill',
+  'Ronit Roy', 'Kamal Sadanah', 'Deepak Tijori', 'Atul Agnihotri', 'Madhuri Dixit', 'Kajol',
+  'Karisma Kapoor', 'Karishma Kapoor', 'Juhi Chawla', 'Raveena Tandon', 'Sridevi',
+  'Manisha Koirala', 'Urmila Matondkar', 'Tabu', 'Sonali Bendre', 'Shilpa Shetty',
+  'Mamta Kulkarni', 'Divya Bharti', 'Pooja Bhatt', 'Mahima Chaudhry', 'Twinkle Khanna',
+  'Rani Mukerji', 'Rani Mukherjee', 'Aishwarya Rai', 'Preity Zinta', 'Kareena Kapoor',
+  'Ameesha Patel', 'Bipasha Basu', 'Esha Deol', 'Priyanka Chopra', 'Lara Dutta',
+  'Sushmita Sen', 'Neelam', 'Ayesha Jhulka', 'Madhoo', 'Namrata Shirodkar', 'Sameera Reddy',
+  'Celina Jaitly', 'Amrita Rao', 'Tanushree Dutta', 'Isha Koppikar', 'Gracy Singh',
+  'Shamita Shetty', 'Kim Sharma', 'Dia Mirza', 'Bhumika Chawla', 'Pooja Batra', 'Farheen',
+  'Anu Agarwal', 'Zeba Bakhtiyar', 'Aishwarya', 'Abhishek', 'Akshay', 'Salman', 'Shahrukh',
+  'Aamir', 'Hrithik', 'Madhuri', 'Karisma', 'Karishma', 'Raveena', 'Juhi', 'Kareena', 'Preity',
+  'Rani', 'Kajol', 'Sonali', 'Shilpa', 'Twinkle', 'Bipasha', 'Mahima', 'Manisha', 'Urmila',
+  'Pooja Bedi', 'Prithvi',
+]
+
+// Stars whose careers began around 1990 or later. Naming one tells a 90s film
+// apart from an older film of the same name (Kahin Pyaar Na Ho Jaaye 2000).
+// Stars who were already big in the 80s (Amitabh, Anil Kapoor, Sridevi…) don't.
+const OLDER_STARS = new Set([
+  'Amitabh Bachchan', 'Mithun Chakraborty', 'Rishi Kapoor', 'Anil Kapoor', 'Jackie Shroff',
+  'Sridevi', 'Sunny Deol', 'Sanjay Dutt', 'Neelam', 'Govinda', 'Juhi Chawla', 'Juhi', 'Aamir',
+  'Aamir Khan', 'Madhuri Dixit', 'Madhuri',
+])
+const ERA_STARS = new RegExp(
+  `\\b(${ACTORS.filter((name) => !OLDER_STARS.has(name)).join('|')})\\b`,
+  'i',
+)
+
+// Composers, lyricists and producers of the era: credited in titles, never a
+// song's name ("Deewane | Ajay Devgn | Urmila | Sanjeev Darshan | Kumar Sanu").
+const MUSIC_MAKERS = [
+  'Nadeem Shravan', 'Anu Malik', 'Jatin Lalit', 'A. R. Rahman', 'AR Rahman', 'A R Rahman',
+  'Anand Raj Anand', 'Sanjeev Darshan', 'Anand Milind', 'Viju Shah', 'Rajesh Roshan',
+  'Laxmikant Pyarelal', 'Shankar Ehsaan Loy', 'Vishal Shekhar', 'Ismail Darbar', 'Uttam Singh',
+  'Aadesh Shrivastava', 'Daboo Malik', 'Dilip Sen Sameer Sen', 'Nikhil Vinay', 'Raamlaxman',
+  'Raam Laxman', 'Bappi Lahiri', 'R. D. Burman', 'RD Burman', 'Pritam', 'Sajid Wajid',
+  'M. M. Kreem', 'MM Kreem', 'Shiv Hari', 'Vishal Bhardwaj', 'Sandesh Shandilya',
+  'Salim Sulaiman', 'Sameer', 'Anand Bakshi', 'Javed Akhtar', 'Gulzar', 'Majrooh Sultanpuri',
+  'Rani Malik', 'Dev Kohli', 'Indeevar', 'Faaiz Anwar', 'Nusrat Fateh Ali Khan', 'Mahesh Bhatt',
+  'Yash Chopra', 'Karan Johar', 'Sooraj Barjatya', 'Subhash Ghai',
+]
+
+// Classic-era singers: credited in some titles, never a song's name.
+const CLASSIC_NAMES = ['Kishore Kumar', 'Mukesh', 'Manna Dey', 'Talat Mahmood', 'Hemant Kumar', 'Geeta Dutt', 'Mohd Rafi', 'Rafi']
 
 const SINGERS = [
   'Lata Mangeshkar', 'Asha Bhosle', 'Kumar Sanu', 'Alka Yagnik', 'Udit Narayan',
@@ -155,8 +225,14 @@ async function filmTitlesOf(year) {
  * was used for another film:
  *  - a later one (Dilwale 1994/2015, Agneepath 1990/2012…) sets `reusedLater`,
  *    and the video title must state the year to count;
- *  - an earlier one (Devdas 1955/2002…) sets `reusedEarlier`, and the video
- *    must not name classic-era singers unless it states the year.
+ *  - an earlier one (Devdas 1955/2002, Masoom 1983/1996…) sets
+ *    `reusedEarlier`, and the video must state the year or name a singer of
+ *    the 90s–2000s (and no classic-era singer);
+ *  - another one within 1990–2005 (Barsaat 1995/2005) lists both in `years`;
+ *    the year is shown only when the video title states it.
+ * `films.others` holds titles of films from outside 1990–2005, so a video of
+ * a newer film whose song happens to share an old film's name ("Shararat |
+ * Dhurandhar") can be told apart.
  */
 async function loadFilms() {
   // One request at a time: Wikipedia rate-limits parallel clients.
@@ -167,17 +243,27 @@ async function loadFilms() {
     let added = 0
     for (const title of titlesByYear.get(year)) {
       const key = norm(title)
-      if (key.length < 3 || films.has(key)) continue // keep the earliest year
-      films.set(key, { title, year, reusedLater: false, reusedEarlier: false })
+      if (key.length < 3) continue
+      const known = films.get(key)
+      if (known) {
+        if (!known.years.includes(year)) known.years.push(year)
+        continue
+      }
+      films.set(key, { title, year, years: [year], reusedLater: false, reusedEarlier: false })
       added++
     }
     console.log(`  ${year}: ${added} films`)
   }
+  films.others = new Set()
   for (const [year, titles] of titlesByYear) {
     if (year >= FIRST_YEAR && year <= LAST_YEAR) continue
     for (const title of titles) {
-      const film = films.get(norm(title))
-      if (!film) continue
+      const key = norm(title)
+      const film = films.get(key)
+      if (!film) {
+        if (key.length >= 5) films.others.add(key)
+        continue
+      }
       if (year > LAST_YEAR) film.reusedLater = true
       else film.reusedEarlier = true
     }
@@ -186,7 +272,14 @@ async function loadFilms() {
 }
 
 const CLASSIC_SINGERS =
-  /\b(mohammed rafi|mohd\.? rafi|rafi|mukesh|talat mahmood|geeta dutt|manna dey|hemant kumar|shamshad begum|suraiya|noor jehan|mahendra kapoor|kishore kumar)\b/i
+  /\b(mohammed rafi|mohd\.? rafi|rafi|mukesh|talat mahmood|geeta dutt|manna dey|hemant kumar|shamshad begum|suraiya|noor jehan|mahendra kapoor|kishore kumar|dev anand|sahir|old is gold|black (?:and|&) white|rajesh khanna|shammi kapoor|raj kapoor|dilip kumar|guru dutt|waheeda rehman|nutan|madhubala|meena kumari|vyjayanthimala|asha parekh|mumtaz|sharmila tagore|zeenat aman|shashi kapoor|sunil dutt|manoj kumar|sanjeev kumar|r\.? ?d\.? burman|s\.? ?d\.? burman|shankar jaikishan|kalyanji anandji|madan mohan|naushad|o\.? ?p\.? nayyar|hasrat jaipuri|shailendra|shakeel badayuni)\b/i
+
+// People who only appear on uploads of 1950s–80s films. With one of these and
+// no year from 1990–2005 in the title, the video is an old film's song even
+// when a newer film has the same name (Albela 1951/2001, Hum Kisise Kum Nahin
+// 1977/2002), including when Wikipedia spells the old title differently.
+const OLD_FILM_MARKERS =
+  /\b(moh?a?mm?ed rafi|mohd\.? rafi|kishore kumar|talat mahmood|geeta dutt|shamshad begum|suraiya|noor jehan|hemant kumar|dev anand|sahir|old is gold|black (?:and|&) white|dilip kumar|raj kapoor|guru dutt|madhubala|meena kumari|nutan|suchitra sen|geeta bali|bhagwan dada|vyjayanthimala|s\.? ?d\.? burman|shankar[- ]jaikishan|o\.? ?p\.? nayyar|naushad|shakeel badayuni|hasrat jaipuri|zeenat(?: aman)?)\b/i
 
 // ─── 2. Channel uploads ─────────────────────────────────────────────────────
 
@@ -247,56 +340,122 @@ async function listUploads(channel) {
 
 // ─── 3. Matching titles to films ────────────────────────────────────────────
 
-const SEPARATORS = /\s*[|•｜]\s*|\s+[-–—]\s+|\s*:\s+|\s*[()[\]]\s*|\s*,\s*/
+const SEPARATORS = /\s*[|•｜]\s*|\s+[-–—]\s+|\s+[-–—](?=\S)|\s*:\s+|\s*[()[\]]\s*|\s*,\s*/
 
 function filmIn(videoTitle, films) {
+  if (MODERN_NAMES.test(videoTitle)) return null
   const parts = videoTitle
     .split(SEPARATORS)
-    .map((p) => p.replace(/^(movie|film|from)\s*[:-]?\s*/i, '').replace(/\s*\b(19|20)\d\d\b\s*$/, ''))
+    .map((p) =>
+      p
+        .replace(/^(movie|film|from)\s*[:-]?\s*/i, '')
+        .replace(/\s*\b(19|20)\d\d\b\s*$/, '')
+        .replace(/\s+(songs?|movie|film)$/i, ''),
+    )
     .filter(Boolean)
+  // "Divya Bharti, Prithvi": in a list of people, a name that is also a
+  // film's (Prithvi 1997) is a credit, not the film.
+  const castNames = new Set(
+    videoTitle
+      .split(/\s*[|•｜]\s*|\s+[-–—]\s*|\s*:\s+|\s*[()[\]]\s*/)
+      .map((group) => group.split(/\s*,\s*/))
+      .filter((list) => list.length > 1)
+      .flat()
+      .map(norm)
+      .filter((key) => CREDIT_NAMES.has(key)),
+  )
   const matches = new Map()
+  let namesOtherFilm = false
   parts.forEach((part, i) => {
+    const key = norm(part)
+    if (castNames.has(key) || /\s[A-Z]\.?$/.test(part)) return
+    // A part naming a film from outside 1990–2005 means the video is from that film.
+    if (films.others?.has(key) && !CREDIT_NAMES.has(key)) namesOtherFilm = true
     // Also try a part joined with the next one, for titles like "1942: A Love Story".
     for (const text of [part, `${part} ${parts[i + 1] ?? ''}`]) {
       const film = films.get(norm(text))
       if (film) matches.set(film.title, film)
     }
   })
-  if (matches.size !== 1) return null
-  const film = [...matches.values()][0]
+  if (namesOtherFilm || matches.size !== 1) return null
+  let film = [...matches.values()][0]
   const yearsInTitle = [...videoTitle.matchAll(/\b(19[5-9]\d|20[0-3]\d)\b/g)].map((m) => Number(m[1]))
-  const statesYear = yearsInTitle.includes(film.year)
-  if (yearsInTitle.length && !statesYear) return null
-  if (film.reusedLater && !statesYear) return null
-  if (film.reusedEarlier && !statesYear && CLASSIC_SINGERS.test(videoTitle)) return null
+  const statedYear = yearsInTitle.find((y) => film.years.includes(y))
+  if (yearsInTitle.length && !statedYear) return null
+  if (!statedYear && OLD_FILM_MARKERS.test(videoTitle)) return null
+  if (!statedYear) {
+    if (film.reusedLater || NAME_LIKE_FILMS.has(norm(film.title))) return null
+    if (
+      film.reusedEarlier &&
+      (CLASSIC_SINGERS.test(videoTitle) || (!singersIn(videoTitle) && !ERA_STARS.test(videoTitle)))
+    ) {
+      return null
+    }
+  }
+  // Two films of this name within 1990–2005: only the stated year is certain.
+  if (film.years.length > 1) film = { ...film, year: statedYear ?? null }
   return film
 }
 
 const NOISE =
-  /\b(full|official|hd|4k|8k|uhd|1080p|video|videos|song|songs|audio|lyrical|lyrics?|with lyrics|remastered|title|track|new|old|hindi|bollywood|superhit|evergreen|romantic|sad|hit)\b/gi
+  /\b(full|official|hd|4k|8k|uhd|1080p|video|videos|song|songs|audio|lyrical|lyrics?|with lyrics|remastered|title|track|new|old|hindi|bollywood|superhit|evergreen|romantic|sad|hit|hits|love|item|dance|party|wedding|popular|special|family|classic|best|valentine'?s day|mothers?'?s? day|fathers?'?s? day|holi|diwali|navratri|[6-9]0'?s|lrical|lyrcal)\b/gi
+
+/** A part of a title that only credits people: "Shah Rukh Khan, Kajol", "@ARRahman & Gulzar", "Udit N". */
+function isCredit(part) {
+  if (/[@#]/.test(part)) return true
+  const names = part
+    .split(/\s*(?:,|&|\/|\band\b)\s*/i)
+    .map((name) => norm(name.replace(/\s+[A-Z]\.?$/, ''))) // "Udit N" → "udit"
+    .filter(Boolean)
+  if (names.length === 0) return false
+  return names.length > 1 ? names.some((n) => CREDIT_NAMES.has(n)) : CREDIT_NAMES.has(names[0])
+}
 
 function songTitleFrom(videoTitle, film) {
   let title = videoTitle.replace(/^.{0,40}?\b(video|song|lyrical|audio)\s*:\s*/i, '')
   const parts = title
-    .split(/\s*[|•｜]\s*|\s+[-–—]\s+|\s*:\s+/)
+    .split(/\s*[|•｜]\s*|\s+[-–—]\s+|\s+[-–—](?=\S)|\s*:\s+/)
     .map((p) => p.trim())
     .filter(Boolean)
-  const isFilm = (p) => norm(p.replace(/\(.*?\)/g, '')) === norm(film.title)
-  const firstSong = parts.findIndex((p) => !isFilm(p) && norm(p.replace(NOISE, '')).length > 2)
-  const titleTrack = parts.findIndex((p) => /^title (track|song)\b/i.test(p))
-  if (titleTrack !== -1 && (firstSong === -1 || titleTrack < firstSong)) {
+  const filmKey = norm(film.title)
+  const isFilm = (p) => {
+    const bare = p.replace(/\(.*?\)|\[.*?\]/g, '').replace(/\s+(songs?|movie|film)\s*$/i, '')
+    return norm(bare) === filmKey || norm(bare.replace(/\b(19|20)\d\d\b/g, '')) === filmKey
+  }
+  const TITLE_TRACK = /\btitle (track|song)\b/gi
+  const isTitleTrack = (p) =>
+    /\btitle (track|song)\b/i.test(p) &&
+    (isFilm(p) || isFilm(p.replace(TITLE_TRACK, '')) || norm(p.replace(TITLE_TRACK, '').replace(NOISE, '')) === '')
+  // "90's Hot Song", "90s Romantic Hits": a tag, not the song's name.
+  const isTag = (p) => /^(19)?[6-9]0'?s\b/i.test(p)
+  const firstSong = parts.findIndex(
+    (p) => !isFilm(p) && !isCredit(p) && !isCredit(p.replace(NOISE, '')) && !isTag(p) && norm(p.replace(NOISE, '')).length > 2,
+  )
+  const titleTrack = parts.findIndex(isTitleTrack)
+  if (titleTrack !== -1 && (firstSong === -1 || titleTrack <= firstSong)) {
     return `${film.title} (Title Track)`
   }
   let pick = parts[firstSong]
   if (!pick) return null
+  // Kumar Sanu "Ek Sanam Chahiye Aashiqui Ke Liye" Video Song: the quoted words.
+  pick = /["“]([^"“”]{3,})["”]/.exec(pick)?.[1] ?? pick
   pick = pick
-    .replace(/\((?:[^)]*\b(full|official|video|lyric|audio|song|hd|4k|8k|remaster|from)\b[^)]*)\)/gi, '')
-    .replace(/\b(full video song|full video|video song|full song|lyrical video|lyric video|official video|official audio|audio song|lyrical|full hd|hd video|4k video|8k video|4k|8k|hd)\b/gi, '')
-    .replace(/\s+(song|video)\s*$/i, '')
-    .replace(/["“”]/g, '')
+    .replace(/\p{Extended_Pictographic}/gu, '')
+    .replace(/\(([^)]*)\)/g, (group, inside) => (isFilm(inside) ? '' : group))
+    .replace(/\((?:[^)]*\b(full|official|video|lyrics?|audio|song|hd|4k|8k|remaster|from)\b[^)]*)\)/gi, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\b(full\s+)?(audio\s+)?(video\s+)?(song\s+)?with lyrics\b/gi, '')
+    .replace(/\b(full video song|full video|video song|full song|lyrical video|lyric video|official video|official audio|audio song|lyrical|lrical|lyrcal|full hd|hd video|4k video|8k video|4k|8k|hd)\b/gi, '')
+    .replace(/["“”‘’]/g, '')
+    .replace(/(^|\s)'+|'+(?=\s|$)/g, '$1')
+    .replace(/[\s\-–—:|,.]+$/, '')
+    .replace(/(\s+(song|video|full))+$/i, '')
     .replace(/\s{2,}/g, ' ')
     .trim()
   if (!pick || pick.length > 60 || norm(pick).length < 3) return null
+  if (norm(pick) === filmKey) return `${film.title} (Title Track)`
+  // Shouting titles ("CHUMMA") become title case like the rest.
+  if (pick === pick.toUpperCase() && /[A-Z]{3}/.test(pick)) pick = pick.toLowerCase()
   // Channels differ in capitalisation ("Ek Ladki ko dekha"); use title case.
   return pick.replace(/(^|[\s(])([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase())
 }
@@ -310,6 +469,11 @@ const SINGER_ALIASES = {
   Kavita: 'Kavita Krishnamurthy',
   Sukhwinder: 'Sukhwinder Singh',
 }
+
+// Singers and actors, normalised: parts of a title that only credit people.
+const CREDIT_NAMES = new Set(
+  [...SINGERS, ...Object.keys(SINGER_ALIASES), ...ACTORS, ...MUSIC_MAKERS, ...CLASSIC_NAMES].map(norm),
+)
 
 function singersIn(videoTitle) {
   const lower = videoTitle.toLowerCase()
@@ -433,6 +597,21 @@ async function main() {
   })
 
   const bySong = new Map()
+  const keysByFilm = new Map()
+  // "Ding Dong" / "Ding Dong Dole", "Dekh Ke Mera" / "Dekh Ke Mera Khilta Husn":
+  // within one film, a title that starts another one is the same song.
+  const sameSong = (key) => {
+    const [film, title] = key.split('::')
+    const known = keysByFilm.get(film) ?? []
+    const match = known.find((other) => {
+      const otherTitle = other.split('::')[1]
+      const [short, long] = otherTitle.length <= title.length ? [otherTitle, title] : [title, otherTitle]
+      return short.length >= 6 && long.startsWith(short)
+    })
+    if (match) return match
+    keysByFilm.set(film, [...known, key])
+    return key
+  }
   for (const c of candidates) {
     const d = details.get(c.id)
     if (!d) continue
@@ -444,8 +623,8 @@ async function main() {
 
     const views = Number(d.statistics.viewCount ?? 0)
     const lyrical = /lyric/i.test(c.title)
-    const key = songKey(c.songTitle, c.film.title)
-    if (favouriteKeys.has(key)) continue
+    if (favouriteKeys.has(songKey(c.songTitle, c.film.title))) continue
+    const key = sameSong(songKey(c.songTitle, c.film.title))
     const entry = {
       title: c.songTitle,
       film: c.film.title,
@@ -472,20 +651,19 @@ async function main() {
   const output = ranked.map(({ title, film, year, singer, videoId, channel }) => ({
     title,
     film,
-    year,
+    ...(year && { year }),
     ...(singer && { singer }),
     videoId,
     channel,
   }))
 
   writeFileSync(OUT, `${JSON.stringify(output, null, 2)}\n`)
-  const byDecade = output.reduce((acc, s) => ((acc[s.year < 2000 ? '1990s' : '2000–05'] += 1), acc), {
-    '1990s': 0,
-    '2000–05': 0,
-  })
+  const byDecade = { '1990s': 0, '2000–05': 0, 'year unsure': 0 }
+  for (const s of output) byDecade[!s.year ? 'year unsure' : s.year < 2000 ? '1990s' : '2000–05'] += 1
   console.log(
     `\nWrote ${output.length} songs to ${OUT}\n` +
-      `  ${byDecade['1990s']} from the 1990s, ${byDecade['2000–05']} from 2000–2005\n` +
+      `  ${byDecade['1990s']} from the 1990s, ${byDecade['2000–05']} from 2000–2005, ` +
+      `${byDecade['year unsure']} with two same-named films\n` +
       `  ${quota.toLocaleString()} API units used (cached calls are free), ${Math.round((Date.now() - started) / 1000)}s`,
   )
 }

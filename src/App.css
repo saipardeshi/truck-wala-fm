@@ -1,8 +1,75 @@
 .app {
+  position: relative;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   overflow-x: clip;
+}
+
+/* ───────────── View switch: video or the driver's seat ───────────── */
+
+.view-switch {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  padding: 8px 12px;
+  background: var(--night);
+  border-bottom: 2px solid rgba(255, 182, 39, 0.35);
+}
+
+.view-switch-track {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(255, 243, 214, 0.06);
+  border: 2px solid rgba(255, 243, 214, 0.25);
+  border-radius: 999px;
+}
+
+.view-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.view-option svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.view-option:hover {
+  color: var(--cream);
+}
+
+.view-option[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--marigold);
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* The one YouTube player, laid over the current view's screen box by
+   usePlayerDock. Hidden until it has been placed. */
+.player-dock {
+  position: absolute;
+  z-index: 3;
+  overflow: hidden;
+  visibility: hidden;
+  background: #000;
 }
 
 /* ───────────── Hero: night highway ───────────── */
