@@ -6,11 +6,15 @@ import {
   PrevIcon,
   SearchIcon,
   ShuffleIcon,
+  SteeringIcon,
+  TvIcon,
 } from './components/Icons.jsx'
 import Jhalar from './components/Jhalar.jsx'
 import NightHighway from './components/NightHighway.jsx'
 import Phool from './components/Phool.jsx'
+import TruckCabin from './components/TruckCabin.jsx'
 import { songs } from './songs.js'
+import { usePlayerDock } from './usePlayerDock.js'
 import { useYouTubePlayer } from './useYouTubePlayer.js'
 import { describePlayerError, getVideoId } from './youtube.js'
 import './App.css'
@@ -203,6 +207,47 @@ function filterSongs(query) {
 const reducedMotion =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)')
 
+// ── Views ─────────────────────────────────────────────────────────────────
+// "video": the painted tailgate with a big TV. "cabin": the road seen from
+// the driver's seat, with the video on a small dashboard screen.
+
+const VIEW_KEY = 'truck-wala-fm:view'
+
+function savedView() {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'cabin' ? 'cabin' : 'video'
+  } catch {
+    return 'video'
+  }
+}
+
+function ViewSwitch({ view, onChange }) {
+  return (
+    <nav className="view-switch" aria-label="Radio ka look">
+      <div className="view-switch-track">
+        <button
+          type="button"
+          className="view-option"
+          aria-pressed={view === 'video'}
+          onClick={() => onChange('video')}
+        >
+          <TvIcon />
+          Video ke saath
+        </button>
+        <button
+          type="button"
+          className="view-option"
+          aria-pressed={view === 'cabin'}
+          onClick={() => onChange('cabin')}
+        >
+          <SteeringIcon />
+          Truck ke andar
+        </button>
+      </div>
+    </nav>
+  )
+}
+
 /**
  * Scroll `row` into view inside `list` only, never the page. A step to a
  * nearby row glides; a long jump (shuffle, search) lands at once.
@@ -226,6 +271,21 @@ export default function App() {
   const results = useMemo(() => filterSongs(deferredQuery), [deferredQuery])
   const isSearching = deferredQuery.trim() !== ''
   const listRef = useRef(null)
+  const appRef = useRef(null)
+  const dockRef = useRef(null)
+  const [view, setView] = useState(savedView)
+  // The current view's screen box; the player is laid over it.
+  const [screenSlot, setScreenSlot] = useState(null)
+  usePlayerDock(screenSlot, appRef, dockRef)
+
+  const changeView = (next) => {
+    setView(next)
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      // Private mode: the choice just isn't remembered.
+    }
+  }
 
   const next = () => dispatch({ type: 'next', roll: Math.random() })
   const previous = () => dispatch({ type: 'previous' })
@@ -248,7 +308,7 @@ export default function App() {
     const list = listRef.current
     const row = list?.querySelector('[aria-current="true"]')
     if (list && row) revealRow(list, row)
-  }, [request.index, isSearching])
+  }, [request.index, isSearching, view])
 
   // A new search starts at the top of its results.
   useEffect(() => {
@@ -308,160 +368,195 @@ export default function App() {
     )
   }
 
+  const statusText = hasSongs ? STATUS_TEXT[status] : 'Gaane ka intezaar'
+  const toggleShuffle = () => dispatch({ type: 'toggle-shuffle' })
+
+  const songList = (
+    <section className="route" aria-labelledby="route-title">
+      <div className="route-head">
+        <h2 id="route-title" className="route-title">
+          Aaj ka safar
+        </h2>
+        <p className="route-count" role="status">
+          {isSearching
+            ? results.length === 1
+              ? '1 gaana mila'
+              : `${results.length} gaane mile`
+            : `${playable.length}/${playlist.length} gaane tayyar`}
+        </p>
+      </div>
+
+      <form className="search" role="search" onSubmit={onSearchSubmit}>
+        <SearchIcon />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Gaana, film, singer ya saal…"
+          aria-label="Search songs by title, film, singer or year"
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </form>
+
+      <div className="songs-scroll" ref={listRef}>
+        {results.length > 0 || !isSearching ? (
+          <ol
+            className="songs"
+            style={{ '--num-digits': numberDigits }}
+            onClick={onListClick}
+            aria-busy={query !== deferredQuery}
+          >
+            {results.map((song) => {
+              const isCurrent = current?.index === song.index
+              return (
+                <SongRow
+                  key={song.index}
+                  song={song}
+                  isCurrent={isCurrent}
+                  isPlaying={isCurrent && isPlaying}
+                />
+              )
+            })}
+          </ol>
+        ) : (
+          <div className="songs-empty">
+            <p>Is naam ka gaana is safar mein nahi mila.</p>
+            <button type="button" className="chip-button" onClick={() => setQuery('')}>
+              Saare gaane dikhao
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+
   return (
-    <div className="app">
-      <header className="hero">
-        <NightHighway moving={isPlaying} />
-        <Jhalar />
-        <div className="hero-text">
-          <p className="kicker">Highway ka apna radio</p>
-          <h1 className="title">
-            <span className="title-hi" lang="hi">
-              ट्रक वाला
-            </span>{' '}
-            <span className="title-fm">FM</span>
-          </h1>
-          <p className="title-en">Truck Wala FM</p>
-          <p className="tagline">Lambi sadak, purane gaane</p>
-        </div>
-      </header>
+    <div className="app" ref={appRef} data-view={view}>
+      <ViewSwitch view={view} onChange={changeView} />
 
-      <main className="stage">
-        <section className="tailgate" aria-label="Player">
-          <Phool className="corner corner-tl" />
-          <Phool className="corner corner-tr" />
-          <Phool className="corner corner-bl" />
-          <Phool className="corner corner-br" />
+      {view === 'video' ? (
+        <>
+          <header className="hero">
+            <NightHighway moving={isPlaying} />
+            <Jhalar />
+            <div className="hero-text">
+              <p className="kicker">Highway ka apna radio</p>
+              <h1 className="title">
+                <span className="title-hi" lang="hi">
+                  ट्रक वाला
+                </span>{' '}
+                <span className="title-fm">FM</span>
+              </h1>
+              <p className="title-en">Truck Wala FM</p>
+              <p className="tagline">Lambi sadak, purane gaane</p>
+            </div>
+          </header>
 
-          <div className="tailgate-head">
-            <span className={isPlaying ? 'on-air is-live' : 'on-air'}>On Air</span>
-            <span className="status">{hasSongs ? STATUS_TEXT[status] : 'Gaane ka intezaar'}</span>
-          </div>
+          <main className="stage">
+            <section className="tailgate" aria-label="Player">
+              <Phool className="corner corner-tl" />
+              <Phool className="corner corner-tr" />
+              <Phool className="corner corner-bl" />
+              <Phool className="corner corner-br" />
 
-          <div className="tv">
-            {hasSongs && <div className="tv-screen" ref={hostRef} />}
-            {screenMessage}
-          </div>
+              <div className="tailgate-head">
+                <span className={isPlaying ? 'on-air is-live' : 'on-air'}>On Air</span>
+                <span className="status">{statusText}</span>
+              </div>
 
-          <div className="now-playing" aria-live="polite">
-            <p className="np-label">Ab baj raha hai</p>
-            <h2 className="np-title">{current ? current.title : 'Abhi kuch nahi'}</h2>
-            <p className="np-meta">
-              {current ? current.meta : `${playlist.length} gaane video ID ka intezaar kar rahe hain`}
-            </p>
-          </div>
+              {/* The player is laid over this box (see the player dock below). */}
+              <div className="tv" ref={setScreenSlot} />
 
-          {error && (
-            <p className="np-error" role="alert">
-              {error}
-            </p>
-          )}
+              <div className="now-playing" aria-live="polite">
+                <p className="np-label">Ab baj raha hai</p>
+                <h2 className="np-title">{current ? current.title : 'Abhi kuch nahi'}</h2>
+                <p className="np-meta">
+                  {current
+                    ? current.meta
+                    : `${playlist.length} gaane video ID ka intezaar kar rahe hain`}
+                </p>
+              </div>
 
-          <div className="controls">
-            <button
-              type="button"
-              className="ctrl"
-              onClick={previous}
-              disabled={!hasSongs}
-              aria-label="Previous song"
-            >
-              <PrevIcon />
-            </button>
-            <button
-              type="button"
-              className="ctrl ctrl-main"
-              onClick={togglePlay}
-              disabled={!ready}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-            >
-              {isPlaying ? <PauseIcon /> : <PlayIcon />}
-            </button>
-            <button
-              type="button"
-              className="ctrl"
-              onClick={next}
-              disabled={!hasSongs}
-              aria-label="Next song"
-            >
-              <NextIcon />
-            </button>
-          </div>
+              {error && (
+                <p className="np-error" role="alert">
+                  {error}
+                </p>
+              )}
 
-          <div className="modes">
-            <button
-              type="button"
-              className="mode"
-              onClick={() => dispatch({ type: 'toggle-shuffle' })}
-              disabled={playable.length < 2}
-              aria-pressed={shuffle}
-            >
-              <ShuffleIcon />
-              Shuffle
-              <span className="mode-state" aria-hidden="true">
-                {shuffle ? 'On' : 'Off'}
-              </span>
-            </button>
-          </div>
-        </section>
-
-        <section className="route" aria-labelledby="route-title">
-          <div className="route-head">
-            <h2 id="route-title" className="route-title">
-              Aaj ka safar
-            </h2>
-            <p className="route-count" role="status">
-              {isSearching
-                ? results.length === 1
-                  ? '1 gaana mila'
-                  : `${results.length} gaane mile`
-                : `${playable.length}/${playlist.length} gaane tayyar`}
-            </p>
-          </div>
-
-          <form className="search" role="search" onSubmit={onSearchSubmit}>
-            <SearchIcon />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Gaana, film, singer ya saal…"
-              aria-label="Search songs by title, film, singer or year"
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </form>
-
-          <div className="songs-scroll" ref={listRef}>
-            {results.length > 0 || !isSearching ? (
-              <ol
-                className="songs"
-                style={{ '--num-digits': numberDigits }}
-                onClick={onListClick}
-                aria-busy={query !== deferredQuery}
-              >
-                {results.map((song) => {
-                  const isCurrent = current?.index === song.index
-                  return (
-                    <SongRow
-                      key={song.index}
-                      song={song}
-                      isCurrent={isCurrent}
-                      isPlaying={isCurrent && isPlaying}
-                    />
-                  )
-                })}
-              </ol>
-            ) : (
-              <div className="songs-empty">
-                <p>Is naam ka gaana is safar mein nahi mila.</p>
-                <button type="button" className="chip-button" onClick={() => setQuery('')}>
-                  Saare gaane dikhao
+              <div className="controls">
+                <button
+                  type="button"
+                  className="ctrl"
+                  onClick={previous}
+                  disabled={!hasSongs}
+                  aria-label="Previous song"
+                >
+                  <PrevIcon />
+                </button>
+                <button
+                  type="button"
+                  className="ctrl ctrl-main"
+                  onClick={togglePlay}
+                  disabled={!ready}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                >
+                  {isPlaying ? <PauseIcon /> : <PlayIcon />}
+                </button>
+                <button
+                  type="button"
+                  className="ctrl"
+                  onClick={next}
+                  disabled={!hasSongs}
+                  aria-label="Next song"
+                >
+                  <NextIcon />
                 </button>
               </div>
-            )}
-          </div>
-        </section>
-      </main>
+
+              <div className="modes">
+                <button
+                  type="button"
+                  className="mode"
+                  onClick={toggleShuffle}
+                  disabled={playable.length < 2}
+                  aria-pressed={shuffle}
+                >
+                  <ShuffleIcon />
+                  Shuffle
+                  <span className="mode-state" aria-hidden="true">
+                    {shuffle ? 'On' : 'Off'}
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            {songList}
+          </main>
+        </>
+      ) : (
+        <>
+          <TruckCabin
+            screenRef={setScreenSlot}
+            song={current}
+            statusText={statusText}
+            moving={status === 'playing'}
+            isPlaying={isPlaying}
+            ready={ready}
+            hasSongs={hasSongs}
+            canShuffle={playable.length >= 2}
+            shuffle={shuffle}
+            error={error}
+            onPrevious={previous}
+            onTogglePlay={togglePlay}
+            onNext={next}
+            onToggleShuffle={toggleShuffle}
+          />
+          <main className="cabin-list" id="gaane" tabIndex={-1}>
+            {songList}
+          </main>
+        </>
+      )}
 
       <footer className="mudflap">
         <p className="slogans">
@@ -473,6 +568,13 @@ export default function App() {
         </p>
         <p className="credit">Songs play through YouTube’s embedded player.</p>
       </footer>
+
+      {/* One YouTube player for both views. It stays put in the DOM (moving an
+          iframe reloads it) and is laid over the current view's screen box. */}
+      <div className={`player-dock player-dock-${view}`} ref={dockRef}>
+        {hasSongs && <div className="tv-screen" ref={hostRef} />}
+        {screenMessage}
+      </div>
     </div>
   )
 }
