@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "share": "vite build && vite preview --host --port 4173",
     "playlist": "node scripts/build-playlist.mjs"
   },
   "dependencies": {

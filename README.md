@@ -11,6 +11,27 @@ npm install
 npm run dev
 ```
 
+## Play it on other devices on your Wi-Fi
+
+```sh
+npm run share
+```
+
+This builds the app and serves it to your local network on port 4173. On a
+phone or laptop on the same Wi-Fi, open it **by your PC's name**, not its IP
+address:
+
+```
+http://<your-pc-name>.local:4173      e.g. http://my-laptop.local:4173
+http://<your-pc-name>:4173            works from other Windows PCs
+```
+
+YouTube refuses to play embedded videos on a page opened by IP address
+(`http://192.168.x.x:4173`, even `127.0.0.1`), so the songs fail there with
+"embedding band hai". Find your PC's name with the `hostname` command. If
+Windows asks whether Node.js may use the network, allow it. Stop sharing with
+Ctrl+C.
+
 ## The songs
 
 The playlist has two parts, joined in [`src/songs.js`](src/songs.js):
@@ -82,4 +103,5 @@ the script again.
 - `npm run build`: production build into `dist/`
 - `npm run lint`: lint with oxlint
 - `npm run preview`: serve the production build
+- `npm run share`: build and serve it to devices on your Wi-Fi (port 4173)
 - `npm run playlist`: rebuild `src/songs.generated.json` (needs `YT_API_KEY`)
