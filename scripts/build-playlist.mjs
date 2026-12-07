@@ -147,9 +147,38 @@ const SINGERS = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const norm = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '')
 
+/**
+ * A title spelt loosely, so different spellings of the same Hindi words read the
+ * same: "Dheere" / "Dhire", "Pooch" / "Puch", "Zara" / "Jara", "Toh" / "To".
+ */
+const spell = (s) =>
+  norm(s)
+    .replaceAll('ee', 'i')
+    .replaceAll('oo', 'u')
+    .replace(/w/g, 'v')
+    .replace(/z/g, 'j')
+    .replace(/q/g, 'k')
+    .replace(/y/g, 'i')
+    .replace(/h/g, '')
+    .replace(/(.)\1+/g, '$1')
+
 /** A loose key so "Tujhe Dekha To" and "Tujhe Dekha Toh" count as one song. */
-const songKey = (title, film) =>
-  `${norm(film)}::${norm(title).replace(/h/g, '').replace(/(.)\1+/g, '$1').slice(0, 14)}`
+const songKey = (title, film) => `${norm(film)}::${spell(title).slice(0, 14)}`
+
+const words = (s) => s.split(/[^A-Za-z0-9]+/).filter(Boolean)
+
+/**
+ * The title without the film's name tacked on the end, as some uploads have it
+ * ("Woh Ho Tum Muskaan" → "Woh Ho Tum"). Only used to spot the same song twice:
+ * plenty of real titles end with the film's name ("Baazigar O Baazigar").
+ */
+function withoutFilm(title, film) {
+  const t = words(title)
+  const f = words(film)
+  if (f.length === 0 || t.length - f.length < 2) return title
+  const endsWithFilm = t.slice(-f.length).map(spell).join(' ') === f.map(spell).join(' ')
+  return endsWithFilm ? t.slice(0, -f.length).join(' ') : title
+}
 
 const cacheDir = path('node_modules/.cache/truck-wala-fm')
 mkdirSync(cacheDir, { recursive: true })
@@ -515,6 +544,8 @@ export {
   singersIn,
   songKey,
   songTitleFrom,
+  spell,
+  withoutFilm,
 }
 
 if (import.meta.main) await main()
@@ -565,9 +596,7 @@ async function main() {
   // The hand-picked favourites in src/songs.js are kept as they are.
   const favouritesSource = readFileSync(path('src/songs.js'), 'utf8')
   const favouriteIds = new Set([...favouritesSource.matchAll(/videoId: '([\w-]{11})'/g)].map((m) => m[1]))
-  const favouriteKeys = new Set(
-    [...favouritesSource.matchAll(/title: '([^']+)',\s*film: '([^']+)'/g)].map((m) => songKey(m[1], m[2])),
-  )
+  const favouriteSongs = [...favouritesSource.matchAll(/title: '([^']+)',\s*film: '([^']+)'/g)]
 
   const candidates = []
   const seenIds = new Set()
@@ -597,21 +626,28 @@ async function main() {
   })
 
   const bySong = new Map()
-  const keysByFilm = new Map()
-  // "Ding Dong" / "Ding Dong Dole", "Dekh Ke Mera" / "Dekh Ke Mera Khilta Husn":
-  // within one film, a title that starts another one is the same song.
-  const sameSong = (key) => {
-    const [film, title] = key.split('::')
-    const known = keysByFilm.get(film) ?? []
-    const match = known.find((other) => {
-      const otherTitle = other.split('::')[1]
-      const [short, long] = otherTitle.length <= title.length ? [otherTitle, title] : [title, otherTitle]
-      return short.length >= 6 && long.startsWith(short)
-    })
-    if (match) return match
-    keysByFilm.set(film, [...known, key])
+  const songsByFilm = new Map()
+  // One song can be named several ways within a film: "Ding Dong" / "Ding Dong
+  // Dole", "Dheere Dheere Aap Mere" / "Dhire Dhire Aap Mere", "Woh Ho Tum" /
+  // "Woh Ho Tum Muskaan". Two titles are the same song when, spelt loosely, they
+  // match or one starts the other, with or without the film's name on the end.
+  // Returns the key of the song it matches, or adds it as a new song.
+  const startsOther = (a, b) => {
+    const [short, long] = a.length <= b.length ? [a, b] : [b, a]
+    return short === long || (short.length >= 6 && long.startsWith(short))
+  }
+  const sameSong = (title, film) => {
+    const filmKey = norm(film)
+    const forms = [...new Set([title, withoutFilm(title, film)].map((t) => spell(t).slice(0, 14)))]
+    const known = songsByFilm.get(filmKey) ?? []
+    const match = known.find((song) => song.forms.some((a) => forms.some((b) => startsOther(a, b))))
+    if (match) return match.key
+    const key = songKey(title, film)
+    songsByFilm.set(filmKey, [...known, { key, forms }])
     return key
   }
+  // The favourites go in first, so another upload of one of them is skipped.
+  const favouriteKeys = new Set(favouriteSongs.map(([, title, film]) => sameSong(title, film)))
   for (const c of candidates) {
     const d = details.get(c.id)
     if (!d) continue
@@ -623,8 +659,8 @@ async function main() {
 
     const views = Number(d.statistics.viewCount ?? 0)
     const lyrical = /lyric/i.test(c.title)
-    if (favouriteKeys.has(songKey(c.songTitle, c.film.title))) continue
-    const key = sameSong(songKey(c.songTitle, c.film.title))
+    const key = sameSong(c.songTitle, c.film.title)
+    if (favouriteKeys.has(key)) continue
     const entry = {
       title: c.songTitle,
       film: c.film.title,
