@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { honk } from '../horn.js'
 import { curveAt } from '../road.js'
 import {
+  HeartIcon,
   ListIcon,
   NextIcon,
   PauseIcon,
@@ -151,11 +152,13 @@ export default function TruckCabin({
   hasSongs,
   canShuffle,
   shuffle,
+  isFavourite,
   error,
   onPrevious,
   onTogglePlay,
   onNext,
   onToggleShuffle,
+  onToggleFavourite,
 }) {
   const [trip, setTrip] = useState(loadTrip)
   const [rain, setRain] = useState(false)
@@ -530,6 +533,16 @@ export default function TruckCabin({
                 <span className="mode-state" aria-hidden="true">
                   {shuffle ? 'On' : 'Off'}
                 </span>
+              </button>
+              <button
+                type="button"
+                className="mode mode-heart"
+                onClick={onToggleFavourite}
+                disabled={!song?.youtubeId}
+                aria-pressed={isFavourite}
+              >
+                <HeartIcon filled={isFavourite} />
+                Pasand
               </button>
               <button type="button" className="mode" onClick={showSongs}>
                 <ListIcon />

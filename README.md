@@ -4,6 +4,8 @@ _Lambi sadak, purane gaane._ A web radio for 90s Bollywood songs, dressed up in
 hand-painted truck art on a night highway. Songs play through YouTube's embedded
 player.
 
+**Listen online:** https://saipardeshi.github.io/truck-wala-fm/
+
 ## Run it
 
 ```sh
@@ -27,10 +29,26 @@ http://<your-pc-name>:4173            works from other Windows PCs
 ```
 
 YouTube refuses to play embedded videos on a page opened by IP address
-(`http://192.168.x.x:4173`, even `127.0.0.1`), so the songs fail there with
-"embedding band hai". Find your PC's name with the `hostname` command. If
-Windows asks whether Node.js may use the network, allow it. Stop sharing with
-Ctrl+C.
+(`http://192.168.x.x:4173`, even `127.0.0.1`), so every song fails there
+("chalane ki ijazat nahi di"). Find your PC's name with the `hostname`
+command. If Windows asks whether Node.js may use the network, allow it. Stop
+sharing with Ctrl+C.
+
+## Put it online (GitHub Pages)
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds the app
+and publishes it on GitHub Pages, free, every time `main` changes. It's live
+at https://saipardeshi.github.io/truck-wala-fm/.
+
+One-time setup: on GitHub, open the repository's **Settings → Pages**, and
+under **Build and deployment** set **Source** to **GitHub Actions**. (Pages on
+a free account needs the repository to be public.) After that, every push or
+merge to `main` updates the site in a minute or two; the **Actions** tab shows
+each deploy. To redeploy without a change, run the workflow from that tab.
+
+The site lives under `/truck-wala-fm/`, so the workflow builds with
+`--base=/truck-wala-fm/`. `npm run dev` and `npm run share` still serve from
+`/`.
 
 ## The songs
 
@@ -49,6 +67,12 @@ variations like "Dheere" / "Dhire" still match, and Enter plays the first
 match) and a Shuffle toggle. In shuffle mode, Previous goes back through the
 songs you actually heard.
 
+Tap the ♥ next to a song (or **Pasand** under the player) to keep it in your
+favourites. The list's **Pasand** tab shows them; start a song from there and
+Next and Shuffle stay within your favourites. **Haal hi mein** shows the last
+50 songs you played. Both are saved in your browser (`localStorage`), so they
+stay on that browser and device only.
+
 To add or swap a favourite, give it the YouTube video ID (the 11 characters after
 `watch?v=`) or the whole YouTube link:
 
@@ -56,9 +80,12 @@ To add or swap a favourite, give it the YouTube video ID (the 11 characters afte
 { title: 'Tujhe Dekha Toh', film: 'Dilwale Dulhania Le Jayenge', year: 1995, singer: 'Lata Mangeshkar, Kumar Sanu', videoId: 'cNV5hLSa9H8' },
 ```
 
-Songs without an ID show as "ID chahiye" in the list and are skipped. Some
-videos don't allow embedding; the player shows a message when you hit one, so
-pick another upload of that song.
+Songs without an ID show as "ID chahiye" in the list and are skipped. If
+YouTube won't play a song (the video was taken down, or its owner doesn't allow
+it on other sites), the radio says so for a moment and moves on to the next
+one by itself; the song shows "Nahi chala" in the list until you reload. After
+5 failures in a row it stops and asks you to check your connection. To fix a
+favourite that fails, give it another upload of that song.
 
 ## Building the big playlist
 

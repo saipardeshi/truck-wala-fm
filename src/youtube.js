@@ -57,12 +57,14 @@ export function getVideoId(value) {
   return candidate && ID_PATTERN.test(candidate) ? candidate : null
 }
 
+// Written for listeners: the radio itself says what happens next (it moves on
+// to another song), so these only say what went wrong.
 const PLAYER_ERRORS = {
-  2: 'Is gaane ki video ID sahi nahi lag rahi. src/songs.js check karo.',
-  5: 'Player mein kuch gadbad hui. Agla gaana try karo.',
-  100: 'Yeh video nahi mili. Shayad hata di gayi hai ya private hai.',
-  101: 'Is video ke malik ne embedding band rakhi hai. Dusri video ID daalo.',
-  150: 'Is video ke malik ne embedding band rakhi hai. Dusri video ID daalo.',
+  2: 'Is gaane ki video ID theek nahi hai.',
+  5: 'Player mein kuch gadbad hui.',
+  100: 'Yeh video YouTube par nahi mili. Shayad hata di gayi hai ya private hai.',
+  101: 'Is video ke malik ne ise doosri sites par chalane ki ijazat nahi di.',
+  150: 'Is video ke malik ne ise doosri sites par chalane ki ijazat nahi di.',
 }
 
 /** Human-readable message for a YouTube player `onError` code. */

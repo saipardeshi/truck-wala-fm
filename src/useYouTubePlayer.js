@@ -77,8 +77,18 @@ export function useYouTubePlayer({ enabled, onEnded, onError }) {
     }
   }, [enabled])
 
-  const load = useCallback((id) => playerRef.current?.loadVideoById(id), [])
-  const cue = useCallback((id) => playerRef.current?.cueVideoById(id), [])
+  // The status is reset as soon as a new video is asked for, so a "playing"
+  // left over from the last song is never taken as the new one playing.
+  const load = useCallback((id) => {
+    if (!playerRef.current) return
+    setStatus('buffering')
+    playerRef.current.loadVideoById(id)
+  }, [])
+  const cue = useCallback((id) => {
+    if (!playerRef.current) return
+    setStatus('unstarted')
+    playerRef.current.cueVideoById(id)
+  }, [])
   const play = useCallback(() => playerRef.current?.playVideo(), [])
   const pause = useCallback(() => playerRef.current?.pauseVideo(), [])
 

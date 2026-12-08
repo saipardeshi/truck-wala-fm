@@ -1,5 +1,6 @@
 import { memo, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
+  HeartIcon,
   NextIcon,
   PauseIcon,
   PlayIcon,
@@ -15,6 +16,7 @@ import Phool from './components/Phool.jsx'
 import TruckCabin from './components/TruckCabin.jsx'
 import { songs } from './songs.js'
 import { usePlayerDock } from './usePlayerDock.js'
+import { useSavedIds } from './useSavedIds.js'
 import { useYouTubePlayer } from './useYouTubePlayer.js'
 import { describePlayerError, getVideoId } from './youtube.js'
 import './App.css'
@@ -79,79 +81,139 @@ const STATUS_TEXT = {
   ended: 'Gaana khatam',
 }
 
-/** Index of the playable song `direction` steps away, wrapping around. */
-function stepFrom(index, direction) {
-  const position = playable.findIndex((song) => song.index === index)
-  if (position === -1) return playable[0].index
-  const next = (position + direction + playable.length) % playable.length
-  return playable[next].index
+// Every playable song, in list order: what Next and Shuffle pick from unless
+// the radio is going through the favourites.
+const allOrder = playable.map((song) => song.index)
+const songById = new Map(playable.map((song) => [song.youtubeId, song]))
+
+/**
+ * The song `direction` steps from `index` in `order` (a list of song
+ * indexes), wrapping around and passing over songs that wouldn't play.
+ */
+function stepFrom(order, index, direction, broken) {
+  const count = order.length
+  let position = order.indexOf(index)
+  // A song that isn't in `order`: start just outside either end of it.
+  if (position === -1) position = direction > 0 ? -1 : count
+  const at = (step) => order[(((position + direction * step) % count) + count) % count]
+  for (let step = 1; step <= count; step += 1) {
+    if (!broken.includes(at(step))) return at(step)
+  }
+  return at(1)
 }
 
 // ── Playback order ────────────────────────────────────────────────────────
 // `request` changes only when the song changes; the player effect keys on it.
 // `history` holds the songs played before the current one, so Previous can
-// retrace a shuffled route.
+// retrace a shuffled route. `source` says which songs Next picks from: all of
+// them, or the favourites when a song was started from that list.
+//
+// A song YouTube won't play (taken down, or its owner doesn't allow it on
+// other sites) goes into `broken` and the radio moves on to the next one by
+// itself (`skipping`). `failStreak` counts songs that failed in a row; after
+// MAX_FAILS the radio stops trying, since then the network is the likelier
+// problem.
 
 const HISTORY_LIMIT = 200
+const MAX_FAILS = 5
 
 const initialPlayer = {
   request: { index: playable[0]?.index ?? 0, autoplay: false },
   history: [],
   shuffle: false,
+  source: 'all',
+  broken: [],
+  failStreak: 0,
+  skipping: false,
   error: null,
 }
 
 /**
- * A random playable song, avoiding the current one and the most recent
- * ones. `roll` is a number in [0, 1) so the reducer stays pure.
+ * A random song from `order`, avoiding broken songs, the current one and the
+ * most recent ones. `roll` is a number in [0, 1) so the reducer stays pure.
  */
-function randomFrom(state, roll) {
+function randomFrom(state, order, roll) {
   const { index } = state.request
-  if (playable.length < 3) return stepFrom(index, 1)
-  const recentCount = Math.min(state.history.length, Math.floor(playable.length / 2))
+  const usable = order.filter((candidate) => !state.broken.includes(candidate))
+  if (usable.length < 3) return stepFrom(order, index, 1, state.broken)
+  const recentCount = Math.min(state.history.length, Math.floor(usable.length / 2))
   const recent = new Set([index, ...state.history.slice(state.history.length - recentCount)])
-  const start = Math.floor(roll * playable.length)
-  for (let offset = 0; offset < playable.length; offset += 1) {
-    const candidate = playable[(start + offset) % playable.length].index
+  const start = Math.floor(roll * usable.length)
+  for (let offset = 0; offset < usable.length; offset += 1) {
+    const candidate = usable[(start + offset) % usable.length]
     if (!recent.has(candidate)) return candidate
   }
-  return stepFrom(index, 1)
+  return stepFrom(order, index, 1, state.broken)
 }
 
-function moveTo(state, index, { remember = true } = {}) {
+function nextIndex(state, { order, roll }) {
+  return state.shuffle
+    ? randomFrom(state, order, roll)
+    : stepFrom(order, state.request.index, 1, state.broken)
+}
+
+function moveTo(state, index, { remember = true, autoplay = true } = {}) {
   const from = state.request.index
+  // A song that wouldn't play isn't worth going back to.
+  const keep = remember && index !== from && !state.broken.includes(from)
   return {
     ...state,
-    request: { index, autoplay: true },
-    history:
-      remember && index !== from ? [...state.history, from].slice(-HISTORY_LIMIT) : state.history,
+    request: { index, autoplay },
+    history: keep ? [...state.history, from].slice(-HISTORY_LIMIT) : state.history,
+    skipping: false,
     error: null,
   }
 }
 
 function playerReducer(state, action) {
   switch (action.type) {
+    // A song picked from the list, and the list it was picked from.
     case 'select':
-      return moveTo(state, action.index)
+      return { ...moveTo(state, action.index), source: action.source, failStreak: 0 }
     case 'next':
-      return moveTo(
-        state,
-        state.shuffle ? randomFrom(state, action.roll) : stepFrom(state.request.index, 1),
-      )
+      return { ...moveTo(state, nextIndex(state, action)), failStreak: 0 }
     case 'previous':
       if (state.shuffle && state.history.length > 0) {
         return {
           ...state,
           request: { index: state.history.at(-1), autoplay: true },
           history: state.history.slice(0, -1),
+          failStreak: 0,
+          skipping: false,
           error: null,
         }
       }
-      return moveTo(state, stepFrom(state.request.index, -1), { remember: false })
+      return {
+        ...moveTo(state, stepFrom(action.order, state.request.index, -1, state.broken), {
+          remember: false,
+        }),
+        failStreak: 0,
+      }
     case 'toggle-shuffle':
       return { ...state, shuffle: !state.shuffle }
-    case 'error':
-      return { ...state, error: action.message }
+    // YouTube couldn't play the current song.
+    case 'error': {
+      if (state.skipping) return state // Already moving on from this one.
+      const { index } = state.request
+      const failStreak = state.failStreak + 1
+      const gaveUp = failStreak >= MAX_FAILS
+      return {
+        ...state,
+        broken: state.broken.includes(index) ? state.broken : [...state.broken, index],
+        failStreak,
+        skipping: !gaveUp,
+        error: gaveUp
+          ? `${action.message} ${MAX_FAILS} gaane lagatar nahi chale, isliye radio ruk gaya. Internet check karke Agla dabao.`
+          : action.message,
+      }
+    }
+    // Moving on from a song that wouldn't play, as if it had ended. A cued
+    // song (nothing asked to play yet) is swapped for another cued one.
+    case 'skip':
+      return moveTo(state, nextIndex(state, action), { autoplay: state.request.autoplay })
+    // A song really started playing, so the run of failures is over.
+    case 'played':
+      return state.failStreak === 0 ? state : { ...state, failStreak: 0 }
     default:
       return state
   }
@@ -171,9 +233,14 @@ function Equalizer({ active }) {
 
 // Memoised so a status change or a new song re-renders two rows, not 1,000.
 // Clicks are handled once on the list (see `onListClick`).
-const SongRow = memo(function SongRow({ song, isCurrent, isPlaying }) {
+const SongRow = memo(function SongRow({ song, isCurrent, isPlaying, isFavourite, isBroken }) {
+  let badge = null
+  if (isCurrent) badge = <Equalizer active={isPlaying} />
+  else if (!song.youtubeId) badge = <span className="chip">ID chahiye</span>
+  else if (isBroken) badge = <span className="chip chip-broken">Nahi chala</span>
+
   return (
-    <li>
+    <li className="song-row">
       <button
         type="button"
         className="song"
@@ -188,21 +255,43 @@ const SongRow = memo(function SongRow({ song, isCurrent, isPlaying }) {
           <span className="song-title">{song.title}</span>
           <span className="song-meta">{song.meta}</span>
         </span>
-        {isCurrent ? (
-          <Equalizer active={isPlaying} />
-        ) : (
-          !song.youtubeId && <span className="chip">ID chahiye</span>
-        )}
+        {badge}
       </button>
+      {song.youtubeId && (
+        <button
+          type="button"
+          className="heart"
+          data-favourite={song.youtubeId}
+          aria-pressed={isFavourite}
+          aria-label={`Pasand: ${song.title}`}
+        >
+          <HeartIcon filled={isFavourite} />
+        </button>
+      )}
     </li>
   )
 })
 
-function filterSongs(query) {
+function filterSongs(query, list) {
   const words = loose(query).split(' ').filter(Boolean)
-  if (words.length === 0) return playlist
-  return playlist.filter((song) => words.every((word) => song.searchText.includes(word)))
+  if (words.length === 0) return list
+  return list.filter((song) => words.every((word) => song.searchText.includes(word)))
 }
+
+// The song list can show every song, the favourites, or the songs played
+// lately. Both of those are kept in this browser, by video ID.
+const LISTS = [
+  { id: 'all', label: 'Sab gaane' },
+  { id: 'favourites', label: 'Pasand' },
+  { id: 'recent', label: 'Haal hi mein' },
+]
+const FAVOURITES_KEY = 'truck-wala-fm:favourites'
+const RECENT_KEY = 'truck-wala-fm:recent'
+const RECENT_LIMIT = 50
+// How long "this song won't play" stays up before the next song starts.
+const SKIP_DELAY_MS = 1800
+
+const songsFor = (ids) => ids.map((id) => songById.get(id)).filter(Boolean)
 
 const reducedMotion =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -265,10 +354,22 @@ function revealRow(list, row) {
 }
 
 export default function App() {
-  const [{ request, shuffle, error }, dispatch] = useReducer(playerReducer, initialPlayer)
+  const [{ request, shuffle, source, broken, skipping, error }, dispatch] = useReducer(
+    playerReducer,
+    initialPlayer,
+  )
+  const [favourites, setFavourites] = useSavedIds(FAVOURITES_KEY)
+  const [recent, setRecent] = useSavedIds(RECENT_KEY)
+  const favouriteSongs = useMemo(() => songsFor(favourites), [favourites])
+  const recentSongs = useMemo(() => songsFor(recent), [recent])
+  const favouriteSet = useMemo(() => new Set(favourites), [favourites])
+  const brokenSet = useMemo(() => new Set(broken), [broken])
+  const [list, setList] = useState('all')
+  const listSongs =
+    list === 'favourites' ? favouriteSongs : list === 'recent' ? recentSongs : playlist
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
-  const results = useMemo(() => filterSongs(deferredQuery), [deferredQuery])
+  const results = useMemo(() => filterSongs(deferredQuery, listSongs), [deferredQuery, listSongs])
   const isSearching = deferredQuery.trim() !== ''
   const listRef = useRef(null)
   const appRef = useRef(null)
@@ -287,8 +388,14 @@ export default function App() {
     }
   }
 
-  const next = () => dispatch({ type: 'next', roll: Math.random() })
-  const previous = () => dispatch({ type: 'previous' })
+  // The songs Next and Shuffle pick from: the favourites, in the order the
+  // list shows them, when a song was started from that list.
+  const favouriteOrder = useMemo(() => favouriteSongs.map((song) => song.index), [favouriteSongs])
+  const fromFavourites = source === 'favourites' && favouriteOrder.length > 0
+  const order = fromFavourites ? favouriteOrder : allOrder
+
+  const next = () => dispatch({ type: 'next', roll: Math.random(), order })
+  const previous = () => dispatch({ type: 'previous', order })
 
   const { hostRef, ready, status, loadError, load, cue, play, pause } = useYouTubePlayer({
     enabled: hasSongs,
@@ -303,20 +410,51 @@ export default function App() {
     else cue(id)
   }, [ready, request, load, cue])
 
-  // Keep the playing song in sight as the radio moves through the list.
+  // A song that won't play: say so for a moment, then move on.
   useEffect(() => {
-    const list = listRef.current
-    const row = list?.querySelector('[aria-current="true"]')
-    if (list && row) revealRow(list, row)
-  }, [request.index, isSearching, view])
-
-  // A new search starts at the top of its results.
-  useEffect(() => {
-    if (deferredQuery.trim() && listRef.current) listRef.current.scrollTop = 0
-  }, [deferredQuery])
+    if (!skipping) return
+    const timer = setTimeout(
+      () => dispatch({ type: 'skip', roll: Math.random(), order }),
+      SKIP_DELAY_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [skipping, order])
 
   const isPlaying = status === 'playing' || status === 'buffering'
   const current = hasSongs ? playlist[request.index] : null
+  const currentId = current?.youtubeId
+  const isFavourite = Boolean(currentId && favouriteSet.has(currentId))
+
+  // A song counts as heard once it really starts playing.
+  useEffect(() => {
+    if (status !== 'playing' || !currentId) return
+    dispatch({ type: 'played' })
+    setRecent((ids) =>
+      ids[0] === currentId
+        ? ids
+        : [currentId, ...ids.filter((id) => id !== currentId)].slice(0, RECENT_LIMIT),
+    )
+  }, [status, currentId, setRecent])
+
+  const toggleFavourite = (id) =>
+    setFavourites((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [id, ...ids]))
+
+  // Another list starts at its top (then jumps to the playing song, if it's
+  // there), and so does a new search.
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = 0
+  }, [list])
+
+  // Keep the playing song in sight as the radio moves through the list.
+  useEffect(() => {
+    const songsBox = listRef.current
+    const row = songsBox?.querySelector('[aria-current="true"]')
+    if (songsBox && row) revealRow(songsBox, row)
+  }, [request.index, isSearching, view, list])
+
+  useEffect(() => {
+    if (deferredQuery.trim() && listRef.current) listRef.current.scrollTop = 0
+  }, [deferredQuery])
 
   const togglePlay = () => {
     if (!ready) return
@@ -324,12 +462,18 @@ export default function App() {
     else play()
   }
 
+  // Songs started from the favourites keep the radio in the favourites.
   const selectSong = (index) => {
     if (index === request.index) togglePlay()
-    else dispatch({ type: 'select', index })
+    else dispatch({ type: 'select', index, source: list === 'favourites' ? 'favourites' : 'all' })
   }
 
   const onListClick = (event) => {
+    const heart = event.target.closest('button[data-favourite]')
+    if (heart) {
+      toggleFavourite(heart.dataset.favourite)
+      return
+    }
     const button = event.target.closest('button[data-index]')
     if (button) selectSong(Number(button.dataset.index))
   }
@@ -337,8 +481,13 @@ export default function App() {
   // Enter in the search box plays the first match.
   const onSearchSubmit = (event) => {
     event.preventDefault()
-    const first = filterSongs(query).find((song) => song.youtubeId)
+    const first = filterSongs(query, listSongs).find((song) => song.youtubeId)
     if (first) selectSong(first.index)
+  }
+
+  const showAllSongs = () => {
+    setQuery('')
+    setList('all')
   }
 
   let screenMessage = null
@@ -370,6 +519,28 @@ export default function App() {
 
   const statusText = hasSongs ? STATUS_TEXT[status] : 'Gaane ka intezaar'
   const toggleShuffle = () => dispatch({ type: 'toggle-shuffle' })
+  const toggleCurrentFavourite = () => {
+    if (currentId) toggleFavourite(currentId)
+  }
+  const errorText = error && skipping ? `${error} Agla gaana laga rahe hain…` : error
+
+  let countText
+  if (isSearching) countText = results.length === 1 ? '1 gaana mila' : `${results.length} gaane mile`
+  else if (list === 'favourites')
+    countText = favouriteSongs.length === 1 ? '1 pasand ka gaana' : `${favouriteSongs.length} pasand ke gaane`
+  else if (list === 'recent') countText = `Pichhle ${recentSongs.length} gaane`
+  else countText = `${playable.length}/${playlist.length} gaane tayyar`
+
+  let emptyText = null
+  if (results.length === 0) {
+    if (isSearching) {
+      emptyText = `Is naam ka gaana ${list === 'all' ? 'is safar' : 'is list'} mein nahi mila.`
+    } else if (list === 'favourites') {
+      emptyText = 'Abhi koi gaana pasand nahi kiya. Kisi bhi gaane ke aage ♥ dabao, woh yahan aa jayega.'
+    } else if (list === 'recent') {
+      emptyText = 'Abhi tak koi gaana nahi suna. Jo bhi chalaoge, woh yahan dikhega.'
+    }
+  }
 
   const songList = (
     <section className="route" aria-labelledby="route-title">
@@ -378,13 +549,33 @@ export default function App() {
           Aaj ka safar
         </h2>
         <p className="route-count" role="status">
-          {isSearching
-            ? results.length === 1
-              ? '1 gaana mila'
-              : `${results.length} gaane mile`
-            : `${playable.length}/${playlist.length} gaane tayyar`}
+          {countText}
         </p>
       </div>
+
+      <div className="lists" role="group" aria-label="Kaunse gaane dikhayein">
+        {LISTS.map(({ id, label }) => {
+          const count =
+            id === 'favourites' ? favouriteSongs.length : id === 'recent' ? recentSongs.length : null
+          return (
+            <button
+              key={id}
+              type="button"
+              className="list-tab"
+              aria-pressed={list === id}
+              onClick={() => setList(id)}
+            >
+              {id === 'favourites' && <HeartIcon filled />}
+              {label}
+              {count !== null && <span className="list-count">{count}</span>}
+            </button>
+          )
+        })}
+      </div>
+
+      {list === 'favourites' && favouriteSongs.length > 0 && (
+        <p className="list-hint">Yahan se gaana chalao, to agla gaana bhi pasand ki list se aayega.</p>
+      )}
 
       <form className="search" role="search" onSubmit={onSearchSubmit}>
         <SearchIcon />
@@ -400,7 +591,14 @@ export default function App() {
       </form>
 
       <div className="songs-scroll" ref={listRef}>
-        {results.length > 0 || !isSearching ? (
+        {emptyText ? (
+          <div className="songs-empty">
+            <p>{emptyText}</p>
+            <button type="button" className="chip-button" onClick={showAllSongs}>
+              Saare gaane dikhao
+            </button>
+          </div>
+        ) : (
           <ol
             className="songs"
             style={{ '--num-digits': numberDigits }}
@@ -415,17 +613,12 @@ export default function App() {
                   song={song}
                   isCurrent={isCurrent}
                   isPlaying={isCurrent && isPlaying}
+                  isFavourite={favouriteSet.has(song.youtubeId)}
+                  isBroken={brokenSet.has(song.index)}
                 />
               )
             })}
           </ol>
-        ) : (
-          <div className="songs-empty">
-            <p>Is naam ka gaana is safar mein nahi mila.</p>
-            <button type="button" className="chip-button" onClick={() => setQuery('')}>
-              Saare gaane dikhao
-            </button>
-          </div>
         )}
       </div>
     </section>
@@ -469,7 +662,7 @@ export default function App() {
               <div className="tv" ref={setScreenSlot} />
 
               <div className="now-playing" aria-live="polite">
-                <p className="np-label">Ab baj raha hai</p>
+                <p className="np-label">{fromFavourites ? 'Pasand ki list se' : 'Ab baj raha hai'}</p>
                 <h2 className="np-title">{current ? current.title : 'Abhi kuch nahi'}</h2>
                 <p className="np-meta">
                   {current
@@ -478,9 +671,9 @@ export default function App() {
                 </p>
               </div>
 
-              {error && (
+              {errorText && (
                 <p className="np-error" role="alert">
-                  {error}
+                  {errorText}
                 </p>
               )}
 
@@ -528,6 +721,16 @@ export default function App() {
                     {shuffle ? 'On' : 'Off'}
                   </span>
                 </button>
+                <button
+                  type="button"
+                  className="mode mode-heart"
+                  onClick={toggleCurrentFavourite}
+                  disabled={!currentId}
+                  aria-pressed={isFavourite}
+                >
+                  <HeartIcon filled={isFavourite} />
+                  Pasand
+                </button>
               </div>
             </section>
 
@@ -546,11 +749,13 @@ export default function App() {
             hasSongs={hasSongs}
             canShuffle={playable.length >= 2}
             shuffle={shuffle}
-            error={error}
+            isFavourite={isFavourite}
+            error={errorText}
             onPrevious={previous}
             onTogglePlay={togglePlay}
             onNext={next}
             onToggleShuffle={toggleShuffle}
+            onToggleFavourite={toggleCurrentFavourite}
           />
           <main className="cabin-list" id="gaane" tabIndex={-1}>
             {songList}
