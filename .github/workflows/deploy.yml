@@ -1,0 +1,55 @@
+# Builds the app and publishes it on GitHub Pages every time main changes.
+# One-time setup on GitHub: Settings → Pages → Build and deployment →
+# Source: "GitHub Actions".
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push waits for the one already running.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Gives the site's path, e.g. "/truck-wala-fm" for
+      # https://<user>.github.io/truck-wala-fm/ (empty on a custom domain).
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      # The songs are already in the repo (src/songs.generated.json), so the
+      # build needs no API key.
+      - run: npm run build -- --base=${{ steps.pages.outputs.base_path }}/
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

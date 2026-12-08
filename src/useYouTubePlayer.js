@@ -21,6 +21,7 @@ export function useYouTubePlayer({ enabled, onEnded, onError }) {
   const callbacksRef = useRef({ onEnded, onError })
   const [ready, setReady] = useState(false)
   const [status, setStatus] = useState('unstarted')
+  const [videoId, setVideoId] = useState(null)
   const [loadError, setLoadError] = useState(null)
 
   useEffect(() => {
@@ -77,10 +78,23 @@ export function useYouTubePlayer({ enabled, onEnded, onError }) {
     }
   }, [enabled])
 
-  const load = useCallback((id) => playerRef.current?.loadVideoById(id), [])
-  const cue = useCallback((id) => playerRef.current?.cueVideoById(id), [])
+  // `videoId` is the video `status` is about. Until a newly asked-for video
+  // takes over, the status is still the last one's, so a "playing" left over
+  // from the last song is never taken as the new one playing.
+  const load = useCallback((id) => {
+    if (!playerRef.current) return
+    setVideoId(id)
+    setStatus('buffering')
+    playerRef.current.loadVideoById(id)
+  }, [])
+  const cue = useCallback((id) => {
+    if (!playerRef.current) return
+    setVideoId(id)
+    setStatus('unstarted')
+    playerRef.current.cueVideoById(id)
+  }, [])
   const play = useCallback(() => playerRef.current?.playVideo(), [])
   const pause = useCallback(() => playerRef.current?.pauseVideo(), [])
 
-  return { hostRef, ready, status, loadError, load, cue, play, pause }
+  return { hostRef, ready, status, videoId, loadError, load, cue, play, pause }
 }
