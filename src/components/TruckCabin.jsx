@@ -477,11 +477,24 @@ export default function TruckCabin({
             <p className="sr-only" aria-live="polite">
               {song ? `Ab baj raha hai: ${song.title}${song.film ? `, ${song.film}` : ''}` : ''}
             </p>
-            <div className={isPlaying ? 'led is-playing' : 'led'} aria-hidden="true">
-              <span className="led-track">
-                <span>{ledText}</span>
-                <span>{ledText}</span>
-              </span>
+            <div className="led-row">
+              <div className={isPlaying ? 'led is-playing' : 'led'} aria-hidden="true">
+                <span className="led-track">
+                  <span>{ledText}</span>
+                  <span>{ledText}</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                className="led-heart"
+                onClick={onToggleFavourite}
+                disabled={!song?.youtubeId}
+                aria-pressed={isFavourite}
+                aria-label="Pasand"
+                title={isFavourite ? 'Pasand se hatao' : 'Pasand mein rakho'}
+              >
+                <HeartIcon filled={isFavourite} />
+              </button>
             </div>
 
             {error && (
@@ -533,16 +546,6 @@ export default function TruckCabin({
                 <span className="mode-state" aria-hidden="true">
                   {shuffle ? 'On' : 'Off'}
                 </span>
-              </button>
-              <button
-                type="button"
-                className="mode mode-heart"
-                onClick={onToggleFavourite}
-                disabled={!song?.youtubeId}
-                aria-pressed={isFavourite}
-              >
-                <HeartIcon filled={isFavourite} />
-                Pasand
               </button>
               <button type="button" className="mode" onClick={showSongs}>
                 <ListIcon />

@@ -917,6 +917,47 @@
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
 
+/* The LED display, with the favourite key at its right end */
+.led-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.led-heart {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  color: rgba(255, 182, 39, 0.55);
+  cursor: pointer;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px),
+    #1c0c04;
+  border: 2px solid #000;
+  border-radius: 6px;
+  transition: color 0.15s;
+}
+
+.led-heart svg {
+  width: 20px;
+  height: 20px;
+}
+
+.led-heart:hover:not(:disabled) {
+  color: #ffb627;
+}
+
+.led-heart[aria-pressed='true'] {
+  color: var(--pink);
+  filter: drop-shadow(0 0 5px rgba(255, 46, 126, 0.8));
+}
+
+.led-heart:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .led-track {
   display: inline-flex;
   animation: marquee 16s linear infinite;

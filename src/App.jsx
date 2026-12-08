@@ -240,7 +240,7 @@ const SongRow = memo(function SongRow({ song, isCurrent, isPlaying, isFavourite,
   else if (isBroken) badge = <span className="chip chip-broken">Nahi chala</span>
 
   return (
-    <li className="song-row">
+    <li className={isCurrent ? 'song-row is-current' : 'song-row'}>
       <button
         type="button"
         className="song"
@@ -271,6 +271,17 @@ const SongRow = memo(function SongRow({ song, isCurrent, isPlaying, isFavourite,
     </li>
   )
 })
+
+/** Plays the heart's pop on `button` (only when a song is liked). */
+function popHeart(button) {
+  button.classList.remove('is-popping')
+  // Reading the layout restarts the animation if it is still running.
+  void button.offsetWidth
+  button.classList.add('is-popping')
+  button.addEventListener('animationend', () => button.classList.remove('is-popping'), {
+    once: true,
+  })
+}
 
 function filterSongs(query, list) {
   const words = loose(query).split(' ').filter(Boolean)
@@ -397,7 +408,7 @@ export default function App() {
   const next = () => dispatch({ type: 'next', roll: Math.random(), order })
   const previous = () => dispatch({ type: 'previous', order })
 
-  const { hostRef, ready, status, loadError, load, cue, play, pause } = useYouTubePlayer({
+  const { hostRef, ready, status, videoId, loadError, load, cue, play, pause } = useYouTubePlayer({
     enabled: hasSongs,
     onEnded: next,
     onError: (code) => dispatch({ type: 'error', message: describePlayerError(code) }),
@@ -425,16 +436,17 @@ export default function App() {
   const currentId = current?.youtubeId
   const isFavourite = Boolean(currentId && favouriteSet.has(currentId))
 
-  // A song counts as heard once it really starts playing.
+  // A song counts as heard once it really starts playing. Just after a new
+  // song is picked, `status` can still be the last song's, hence the ID check.
   useEffect(() => {
-    if (status !== 'playing' || !currentId) return
+    if (status !== 'playing' || !currentId || videoId !== currentId) return
     dispatch({ type: 'played' })
     setRecent((ids) =>
       ids[0] === currentId
         ? ids
         : [currentId, ...ids.filter((id) => id !== currentId)].slice(0, RECENT_LIMIT),
     )
-  }, [status, currentId, setRecent])
+  }, [status, videoId, currentId, setRecent])
 
   const toggleFavourite = (id) =>
     setFavourites((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [id, ...ids]))
@@ -471,6 +483,7 @@ export default function App() {
   const onListClick = (event) => {
     const heart = event.target.closest('button[data-favourite]')
     if (heart) {
+      if (heart.getAttribute('aria-pressed') !== 'true') popHeart(heart)
       toggleFavourite(heart.dataset.favourite)
       return
     }
@@ -519,8 +532,10 @@ export default function App() {
 
   const statusText = hasSongs ? STATUS_TEXT[status] : 'Gaane ka intezaar'
   const toggleShuffle = () => dispatch({ type: 'toggle-shuffle' })
-  const toggleCurrentFavourite = () => {
-    if (currentId) toggleFavourite(currentId)
+  const toggleCurrentFavourite = (event) => {
+    if (!currentId) return
+    if (!isFavourite) popHeart(event.currentTarget)
+    toggleFavourite(currentId)
   }
   const errorText = error && skipping ? `${error} Agla gaana laga rahe hain…` : error
 
@@ -567,7 +582,7 @@ export default function App() {
             >
               {id === 'favourites' && <HeartIcon filled />}
               {label}
-              {count !== null && <span className="list-count">{count}</span>}
+              {count > 0 && <span className="list-count">{count}</span>}
             </button>
           )
         })}

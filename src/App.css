@@ -832,6 +832,9 @@
 
 .songs {
   display: grid;
+  /* Rows as wide as the board, however long a title is (it gets an
+     ellipsis), so the hearts stay in view */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 0;
   padding: 0;
@@ -884,6 +887,23 @@
   color: var(--pink);
 }
 
+/* The pop when a song is liked (rows, the Pasand button, the cabin's key) */
+.is-popping svg {
+  animation: heart-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes heart-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  45% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 .songs-empty {
   display: grid;
   justify-items: center;
@@ -924,9 +944,11 @@
   background: rgba(255, 243, 214, 0.07);
 }
 
-.song[aria-current='true'] {
+/* The playing song: its whole row, heart included, lights up */
+.song-row.is-current {
   background: linear-gradient(90deg, rgba(255, 46, 126, 0.3), rgba(255, 46, 126, 0.08));
-  border-color: var(--pink);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px var(--pink);
 }
 
 .song:disabled {
