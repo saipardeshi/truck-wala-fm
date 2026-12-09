@@ -283,8 +283,14 @@ function popHeart(button) {
   })
 }
 
+const searchWords = (query) => loose(query).split(' ').filter(Boolean)
+
+// The titles are written in Roman letters, so a search typed in Devanagari
+// can't match anything; the list says so instead of showing every song.
+const DEVANAGARI = /[\u0900-\u097F]/
+
 function filterSongs(query, list) {
-  const words = loose(query).split(' ').filter(Boolean)
+  const words = searchWords(query)
   if (words.length === 0) return list
   return list.filter((song) => words.every((word) => song.searchText.includes(word)))
 }
@@ -381,7 +387,8 @@ export default function App() {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const results = useMemo(() => filterSongs(deferredQuery, listSongs), [deferredQuery, listSongs])
-  const isSearching = deferredQuery.trim() !== ''
+  const isSearching = searchWords(deferredQuery).length > 0
+  const typedInHindi = !isSearching && DEVANAGARI.test(deferredQuery)
   const listRef = useRef(null)
   const appRef = useRef(null)
   const dockRef = useRef(null)
@@ -494,6 +501,7 @@ export default function App() {
   // Enter in the search box plays the first match.
   const onSearchSubmit = (event) => {
     event.preventDefault()
+    if (searchWords(query).length === 0) return
     const first = filterSongs(query, listSongs).find((song) => song.youtubeId)
     if (first) selectSong(first.index)
   }
@@ -540,14 +548,17 @@ export default function App() {
   const errorText = error && skipping ? `${error} Agla gaana laga rahe hain…` : error
 
   let countText
-  if (isSearching) countText = results.length === 1 ? '1 gaana mila' : `${results.length} gaane mile`
+  if (typedInHindi) countText = '0 gaane mile'
+  else if (isSearching) countText = results.length === 1 ? '1 gaana mila' : `${results.length} gaane mile`
   else if (list === 'favourites')
     countText = favouriteSongs.length === 1 ? '1 pasand ka gaana' : `${favouriteSongs.length} pasand ke gaane`
   else if (list === 'recent') countText = `Pichhle ${recentSongs.length} gaane`
   else countText = `${playable.length}/${playlist.length} gaane tayyar`
 
   let emptyText = null
-  if (results.length === 0) {
+  if (typedInHindi) {
+    emptyText = 'Gaanon ke naam Roman lipi mein likhe hain. Aise dhoondo: "Tujhe Dekha", "Dil To Pagal Hai".'
+  } else if (results.length === 0) {
     if (isSearching) {
       emptyText = `Is naam ka gaana ${list === 'all' ? 'is safar' : 'is list'} mein nahi mila.`
     } else if (list === 'favourites') {

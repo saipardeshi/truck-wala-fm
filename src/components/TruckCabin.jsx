@@ -314,6 +314,8 @@ export default function TruckCabin({
       className={`cabin sky-${sky}${driving ? ' is-driving' : ''}${rain ? ' is-raining' : ''}`}
       aria-label="Truck ke andar se"
     >
+      <h1 className="sr-only">Truck Wala FM · ट्रक वाला FM</h1>
+
       {/* ── Windshield ── */}
       <div className="windshield">
         <RoadView ref={roadRef} sky={sky} stops={stops} fort={+fort.toFixed(2)} />
