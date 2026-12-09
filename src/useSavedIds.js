@@ -28,5 +28,16 @@ export function useSavedIds(key) {
     }
   }, [key, ids])
 
+  // The radio open in another tab changed the list: take that version, so
+  // this tab never writes its older copy over it. (Writing back the same
+  // value doesn't fire the event in other tabs, so this can't loop.)
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key === key || event.key === null) setIds(read(key))
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [key])
+
   return [ids, setIds]
 }
