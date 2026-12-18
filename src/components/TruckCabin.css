@@ -580,24 +580,24 @@
 }
 
 /* Pompoms swing gently, and harder while the truck is moving */
-.tassel {
+.cab-tassel {
   position: absolute;
   top: 38px;
   transform-origin: 50% 0;
   translate: -50% 0;
-  animation: tassel var(--dur) ease-in-out var(--delay) infinite alternate;
+  animation: cab-tassel var(--dur) ease-in-out var(--delay) infinite alternate;
   filter: brightness(var(--cab-light)) drop-shadow(0 6px 5px rgb(0 0 0 / 0.35));
 }
 
-.tassel svg {
+.cab-tassel svg {
   display: block;
 }
 
-.cabin.is-driving .tassel {
+.cabin.is-driving .cab-tassel {
   animation-duration: calc(var(--dur) * 0.34);
 }
 
-@keyframes tassel {
+@keyframes cab-tassel {
   from {
     rotate: -6deg;
   }
@@ -1680,11 +1680,11 @@
 }
 
 @container (max-width: 560px) {
-  .tassel:nth-child(even) {
+  .cab-tassel:nth-child(even) {
     display: none;
   }
 
-  .tassel {
+  .cab-tassel {
     top: 34px;
   }
 

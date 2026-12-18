@@ -154,9 +154,9 @@ function Tassel({ len, color, bead }) {
 /** Woollen pompoms hanging from the curtain; they swing as the truck moves. */
 export function Tassels() {
   return (
-    <div className="tassels" aria-hidden="true">
+    <div className="cab-tassels" aria-hidden="true">
       {TASSELS.map(({ left, dur, delay, ...tassel }) => (
-        <span key={left} className="tassel" style={{ left, '--dur': `${dur}s`, '--delay': `${delay}s` }}>
+        <span key={left} className="cab-tassel" style={{ left, '--dur': `${dur}s`, '--delay': `${delay}s` }}>
           <Tassel {...tassel} />
         </span>
       ))}
