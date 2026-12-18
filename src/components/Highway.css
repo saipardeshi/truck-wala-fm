@@ -1,0 +1,810 @@
+/* ───────────── The highway scene (see Highway.jsx) ───────────── */
+
+/* Registered so a change of sky fades instead of jumping */
+@property --sky-1 { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --sky-2 { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --sky-3 { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --sky-4 { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --glow { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --sun-core { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --sun-edge { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --cloud { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --streak { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --far-a { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --far-b { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --mid-a { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --mid-b { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --ground-far { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --ground { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --near-a { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --near-b { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --near-hi { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --trunk { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --pale { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --pole { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --wire { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --dhaba-wall { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --dhaba-roof { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --window { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --sign { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --cot { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --shrine { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --shrine-top { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --asphalt { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --shoulder { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --patch { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --line-c { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --rail { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --post { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --verge { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --verge-deep { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --tuft { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --stone { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --flower { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --stars { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --sun-o { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --moon-o { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --lights { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --beam { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --truck-light { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --truck-sat { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --shade-top { syntax: '<number>'; inherits: true; initial-value: 0.2; }
+@property --sun-x { syntax: '<percentage>'; inherits: true; initial-value: 70%; }
+@property --sun-y { syntax: '<length>'; inherits: true; initial-value: 120px; }
+
+.highway {
+  /* Where the truck's tyres touch the road, in px from the top. Set from
+     the truck's real position by Highway.jsx; this is just a first guess. */
+  --line: 64svh;
+
+  /* Everything else hangs off that line. */
+  --road-h: clamp(64px, 12svh, 150px);
+  --road-top: calc(var(--line) - var(--road-h) * 0.58);
+  --road-bottom: calc(var(--road-top) + var(--road-h));
+  --ground-h: clamp(26px, 5svh, 60px);
+  --horizon: calc(var(--road-top) - var(--ground-h));
+  --far-h: clamp(110px, 24svh, 300px);
+  --mid-h: clamp(70px, 13svh, 160px);
+  --near-h: clamp(90px, 18svh, 210px);
+  --front-h: clamp(40px, 7svh, 90px);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100svh;
+  background: var(--verge-deep);
+
+  transition-property:
+    --sky-1, --sky-2, --sky-3, --sky-4, --glow, --sun-core, --sun-edge, --cloud, --streak, --far-a,
+    --far-b, --mid-a, --mid-b, --ground-far, --ground, --near-a, --near-b, --near-hi, --trunk, --pale,
+    --pole, --wire, --dhaba-wall, --dhaba-roof, --window, --sign, --cot, --shrine, --shrine-top,
+    --asphalt, --shoulder, --patch, --line-c, --rail, --post, --verge, --verge-deep, --tuft, --stone,
+    --flower, --stars, --sun-o, --moon-o, --lights, --beam, --truck-light, --truck-sat, --shade-top,
+    --sun-x, --sun-y;
+  transition-duration: 2.4s;
+  transition-timing-function: ease-in-out;
+
+  /* ── Din: a bright day on the plateau (the default) ── */
+  --sky-1: #2c78c9;
+  --sky-2: #5aa6e6;
+  --sky-3: #a9d4f3;
+  --sky-4: #f1e4c6;
+  --glow: rgb(255 240 200 / 0.35);
+  --sun-core: #fffbe8;
+  --sun-edge: #ffe9a8;
+  --cloud: rgb(255 255 255 / 0.92);
+  --streak: rgb(255 255 255 / 0.45);
+  --far-a: #a8b9d0;
+  --far-b: #8ea2bf;
+  --mid-a: #c99d70;
+  --mid-b: #7c7a3e;
+  --ground-far: #d9b17d;
+  --ground: #cfa46c;
+  --near-a: #4e6a2c;
+  --near-b: #6f8436;
+  --near-hi: #7f9d42;
+  --trunk: #5b4030;
+  --pale: #ddd2bd;
+  --pole: #6b5a4a;
+  --wire: rgb(50 40 30 / 0.55);
+  --dhaba-wall: #c9805a;
+  --dhaba-roof: #8a4a32;
+  --window: #4a3326;
+  --sign: #d7263d;
+  --cot: #b87c43;
+  --shrine: #f2e2c4;
+  --shrine-top: #ff7b1c;
+  --asphalt: #4a4950;
+  --shoulder: #a98d6a;
+  --patch: rgb(0 0 0 / 0.12);
+  --line-c: #f5f1e4;
+  --rail: #c9cdd4;
+  --post: #8d919b;
+  --verge: #c99a62;
+  --verge-deep: #7a5a38;
+  --tuft: #7d8a3a;
+  --stone: #a58a6a;
+  --flower: #ffd34d;
+  --stars: 0;
+  --sun-o: 1;
+  --moon-o: 0;
+  --lights: 0;
+  --beam: 0;
+  --truck-light: 1;
+  --truck-sat: 1.03;
+  --shade-top: 0.22;
+  --sun-x: 78%;
+  --sun-y: clamp(110px, 17svh, 190px);
+}
+
+/* ── Subah: dawn, pink and violet ── */
+.highway[data-sky='subah'] {
+  --sky-1: #1b2350;
+  --sky-2: #514a85;
+  --sky-3: #d98a86;
+  --sky-4: #ffcf9e;
+  --glow: rgb(255 170 140 / 0.55);
+  --sun-core: #fff1d6;
+  --sun-edge: #ffb38a;
+  --cloud: rgb(255 196 186 / 0.6);
+  --streak: rgb(255 180 170 / 0.55);
+  --far-a: #7d6d9b;
+  --far-b: #625886;
+  --mid-a: #57497a;
+  --mid-b: #3d3462;
+  --ground-far: #6d5970;
+  --ground: #5d4a62;
+  --near-a: #2d2644;
+  --near-b: #3a3152;
+  --near-hi: #463c62;
+  --trunk: #2a2236;
+  --pale: #8e7f9e;
+  --pole: #2a2338;
+  --wire: rgb(30 20 40 / 0.6);
+  --dhaba-wall: #6e4a5e;
+  --dhaba-roof: #4a2f45;
+  --window: #ffcf6b;
+  --sign: #b8203a;
+  --cot: #7c5a52;
+  --shrine: #b7a1b4;
+  --shrine-top: #d46a3a;
+  --asphalt: #302c3a;
+  --shoulder: #574a5e;
+  --patch: rgb(0 0 0 / 0.15);
+  --line-c: #e6d9d0;
+  --rail: #aaa1bb;
+  --post: #6f6684;
+  --verge: #4a3c55;
+  --verge-deep: #2d2338;
+  --tuft: #3a3150;
+  --stone: #5d4f68;
+  --flower: #ffb3c0;
+  --stars: 0.22;
+  --sun-o: 1;
+  --moon-o: 0;
+  --lights: 0.5;
+  --beam: 0.25;
+  --truck-light: 0.82;
+  --truck-sat: 0.9;
+  --shade-top: 0.3;
+  --sun-x: 20%;
+  /* Just clear of the mountain tops */
+  --sun-y: calc(var(--horizon) - var(--far-h) * 0.74);
+}
+
+/* ── Shaam: a golden sunset ── */
+.highway[data-sky='shaam'] {
+  --sky-1: #283066;
+  --sky-2: #8c4f78;
+  --sky-3: #ea8a5c;
+  --sky-4: #ffd28c;
+  --glow: rgb(255 150 80 / 0.6);
+  --sun-core: #fff0c8;
+  --sun-edge: #ff9a4a;
+  --cloud: rgb(255 168 132 / 0.8);
+  --streak: rgb(255 200 150 / 0.6);
+  --far-a: #a0667a;
+  --far-b: #84526a;
+  --mid-a: #b87050;
+  --mid-b: #5c3d2e;
+  --ground-far: #c98858;
+  --ground: #b9784a;
+  --near-a: #3a2620;
+  --near-b: #4d3226;
+  --near-hi: #5e3e2c;
+  --trunk: #2e1d18;
+  --pale: #b98f74;
+  --pole: #3a2620;
+  --wire: rgb(40 20 15 / 0.6);
+  --dhaba-wall: #8e4e3a;
+  --dhaba-roof: #5a2c22;
+  --window: #ffcf6b;
+  --sign: #c8203a;
+  --cot: #8a5a36;
+  --shrine: #e3c2a2;
+  --shrine-top: #ff7b1c;
+  --asphalt: #3a3036;
+  --shoulder: #8a6448;
+  --patch: rgb(0 0 0 / 0.14);
+  --line-c: #f3dcb8;
+  --rail: #dcb593;
+  --post: #8a6a55;
+  --verge: #a8693e;
+  --verge-deep: #5c3520;
+  --tuft: #5a4426;
+  --stone: #8a6040;
+  --flower: #ffd27a;
+  --stars: 0;
+  --sun-o: 1;
+  --moon-o: 0;
+  --lights: 0.8;
+  --beam: 0.35;
+  --truck-light: 0.93;
+  --truck-sat: 1;
+  --shade-top: 0.28;
+  --sun-x: 28%;
+  --sun-y: calc(var(--horizon) - var(--far-h) * 0.8);
+}
+
+/* ── Raat: night, stars and the Milky Way ── */
+.highway[data-sky='raat'] {
+  --sky-1: #02040d;
+  --sky-2: #08122c;
+  --sky-3: #18234c;
+  --sky-4: #352d58;
+  --glow: rgb(80 90 170 / 0.25);
+  --cloud: rgb(70 80 120 / 0.35);
+  --streak: rgb(80 90 140 / 0.25);
+  --far-a: #1c2448;
+  --far-b: #151c3b;
+  --mid-a: #10172e;
+  --mid-b: #0c1226;
+  --ground-far: #0f1424;
+  --ground: #0c101d;
+  --near-a: #070a13;
+  --near-b: #0a0e18;
+  --near-hi: #0e1322;
+  --trunk: #06080f;
+  --pale: #1a2033;
+  --pole: #0b0e18;
+  --wire: rgb(120 130 170 / 0.25);
+  --dhaba-wall: #1a1424;
+  --dhaba-roof: #0e0a16;
+  --window: #ffcf6b;
+  --sign: #a8142c;
+  --cot: #3a2a26;
+  --shrine: #2a2436;
+  --shrine-top: #5a2c22;
+  --asphalt: #121318;
+  --shoulder: #191a22;
+  --patch: rgb(255 255 255 / 0.03);
+  --line-c: #9b977f;
+  --rail: #4c5264;
+  --post: #333847;
+  --verge: #0d0f17;
+  --verge-deep: #06070c;
+  --tuft: #121724;
+  --stone: #1a1e2a;
+  --flower: #3a3a52;
+  --stars: 1;
+  --sun-o: 0;
+  --moon-o: 1;
+  --lights: 1;
+  --beam: 0.9;
+  --truck-light: 0.6;
+  --truck-sat: 0.8;
+  --shade-top: 0.35;
+  --sun-x: 50%;
+  --sun-y: calc(var(--horizon) + 80px);
+}
+
+/* ── Layers, back to front ── */
+
+.hw-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hw-defs {
+  position: absolute;
+}
+
+.hw-sky {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--horizon) + 60px);
+  background: linear-gradient(
+    180deg,
+    var(--sky-1) 0%,
+    var(--sky-2) 34%,
+    var(--sky-3) 68%,
+    var(--sky-4) 100%
+  );
+}
+
+.hw-stars {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: var(--horizon);
+  opacity: var(--stars);
+}
+
+.hw-stars .twinkle {
+  animation: hw-twinkle 3.6s ease-in-out infinite;
+}
+
+.hw-glow {
+  position: absolute;
+  inset: auto 0;
+  top: calc(var(--horizon) - 46svh);
+  height: 50svh;
+  background: radial-gradient(55% 60% at var(--sun-x) 100%, var(--glow), transparent 72%);
+}
+
+.hw-sun {
+  position: absolute;
+  left: var(--sun-x);
+  top: var(--sun-y);
+  width: clamp(56px, 9svh, 104px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  opacity: var(--sun-o);
+  background: radial-gradient(circle, var(--sun-core) 0 52%, var(--sun-edge) 68%, transparent 71%);
+  box-shadow: 0 0 70px 26px color-mix(in srgb, var(--sun-edge) 55%, transparent);
+}
+
+.hw-moon {
+  --moon: clamp(34px, 5.4svh, 56px);
+  position: absolute;
+  left: 80%;
+  top: clamp(80px, 14svh, 150px);
+  width: var(--moon);
+  height: var(--moon);
+  border-radius: 50%;
+  opacity: var(--moon-o);
+  box-shadow: inset calc(var(--moon) * -0.3) calc(var(--moon) * 0.14) 0 0 #fff4d8;
+  filter: drop-shadow(0 0 18px rgb(255 244 216 / 0.55));
+}
+
+.hw-strip {
+  position: absolute;
+  left: 0;
+  display: block;
+  height: var(--strip-h);
+  width: calc(var(--strip-h) * var(--ratio));
+  overflow: visible;
+  will-change: transform;
+  animation: hw-drive var(--dur) linear infinite paused;
+}
+
+/* Without JS speed control, scenery just starts and stops with the song */
+.highway:not([data-ramp])[data-moving='true'] :is(.hw-strip, .wheel-spin, .truck-body, .tassel) {
+  animation-play-state: running;
+}
+
+.hw-clouds {
+  --strip-h: clamp(110px, 22svh, 240px);
+  top: clamp(46px, 9svh, 120px);
+  animation: hw-drift 300s linear infinite;
+}
+
+.c-cloud {
+  fill: var(--cloud);
+}
+
+.c-streak {
+  fill: var(--streak);
+}
+
+.hw-far {
+  --strip-h: var(--far-h);
+  --dur: 168s;
+  top: calc(var(--horizon) + 4px - var(--far-h));
+}
+
+.m-back {
+  fill: var(--far-a);
+}
+
+.m-front {
+  fill: var(--far-b);
+}
+
+.m-turbine {
+  fill: none;
+  stroke: var(--far-a);
+}
+
+.hw-ground {
+  position: absolute;
+  inset: auto 0;
+  top: calc(var(--horizon) - 2px);
+  height: calc(var(--ground-h) + 14px);
+  background: linear-gradient(var(--ground-far), var(--ground));
+}
+
+.hw-mid {
+  --strip-h: var(--mid-h);
+  --dur: 24s;
+  top: calc(var(--horizon) + var(--ground-h) * 0.3 - var(--mid-h));
+}
+
+.h-hill {
+  fill: var(--mid-a);
+}
+
+.h-tree {
+  fill: var(--mid-b);
+}
+
+.hw-near {
+  --strip-h: var(--near-h);
+  --dur: 15s;
+  top: calc(var(--road-top) - var(--road-h) * 0.05 - var(--near-h));
+}
+
+.n-leaf,
+.n-bush {
+  fill: var(--near-a);
+}
+
+.n-bush {
+  fill: var(--near-b);
+}
+
+.n-light {
+  fill: var(--near-hi);
+}
+
+.n-trunk {
+  fill: var(--trunk);
+}
+
+.n-pale {
+  fill: var(--pale);
+}
+
+.n-crop {
+  fill: var(--near-b);
+}
+
+.n-pole,
+.d-post {
+  fill: var(--pole);
+}
+
+.n-wire {
+  fill: none;
+  stroke: var(--wire);
+  stroke-width: 1.3;
+}
+
+.d-wall {
+  fill: var(--dhaba-wall);
+  stroke: var(--dhaba-roof);
+}
+
+.d-roof {
+  fill: var(--dhaba-roof);
+}
+
+.d-lit {
+  fill: var(--window);
+}
+
+.d-sign {
+  fill: var(--sign);
+  stroke: #ffb627;
+  stroke-width: 3;
+}
+
+.d-sign-text {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 23px;
+  fill: #fff3d6;
+}
+
+.d-cot {
+  fill: var(--cot);
+}
+
+.d-cot-leg {
+  stroke: var(--cot);
+  stroke-width: 3;
+}
+
+.d-string {
+  fill: none;
+  stroke: var(--wire);
+  stroke-width: 1.2;
+}
+
+.d-bulb {
+  opacity: calc(0.3 + var(--lights) * 0.7);
+}
+
+.s-wall {
+  fill: var(--shrine);
+}
+
+.s-top {
+  fill: var(--shrine-top);
+}
+
+.s-mast {
+  stroke: var(--pole);
+  stroke-width: 2;
+}
+
+.s-flag {
+  fill: #ff7b1c;
+}
+
+.ms-stone {
+  fill: #efe6d2;
+  filter: brightness(var(--truck-light));
+}
+
+.ms-cap {
+  fill: #ffb627;
+  filter: brightness(var(--truck-light));
+}
+
+.ms-text {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 7.5px;
+  fill: #3a2a1a;
+}
+
+.hw-road {
+  --strip-h: calc(var(--road-h) * 1.25);
+  --dur: 1.6s;
+  top: calc(var(--road-top) - var(--road-h) * 0.25);
+}
+
+.r-shoulder {
+  fill: var(--shoulder);
+}
+
+.r-asphalt {
+  fill: var(--asphalt);
+}
+
+.r-patch {
+  fill: var(--patch);
+}
+
+.r-line,
+.r-dash {
+  fill: var(--line-c);
+}
+
+.r-rail {
+  fill: var(--rail);
+}
+
+.r-rail-hi {
+  fill: rgb(255 255 255 / 0.35);
+}
+
+.r-rail-lo {
+  fill: rgb(0 0 0 / 0.25);
+}
+
+.r-post {
+  fill: var(--post);
+}
+
+.r-reflector {
+  fill: #ffb627;
+  opacity: calc(0.35 + var(--lights) * 0.65);
+}
+
+.hw-verge {
+  position: absolute;
+  inset: auto 0 0;
+  top: calc(var(--road-bottom) - 2px);
+  background: linear-gradient(var(--verge), var(--verge-deep) 70%);
+}
+
+.hw-front {
+  --strip-h: var(--front-h);
+  --dur: 1.5s;
+  top: calc(var(--road-bottom) - var(--front-h) * 0.06);
+}
+
+.f-ground {
+  fill: var(--verge);
+}
+
+.f-tuft {
+  fill: var(--tuft);
+}
+
+.f-stone {
+  fill: var(--stone);
+}
+
+.f-flower {
+  fill: var(--flower);
+}
+
+/* Darker at the top and bottom, so the text there reads on any sky */
+.hw-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(6 6 16 / var(--shade-top)) 0%, transparent 24%),
+    linear-gradient(0deg, rgb(8 6 14 / 0.5) 0%, transparent 42%);
+}
+
+/* A little film grain, so the flat colours feel painted */
+.hw-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── The truck ── */
+
+.truck {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.truck-art,
+.truck-lights {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.truck-art {
+  filter: brightness(var(--truck-light)) saturate(var(--truck-sat))
+    drop-shadow(0 14px 18px rgb(0 0 0 / 0.25));
+}
+
+.truck-text {
+  font-family: var(--font-ui);
+  font-weight: 800;
+}
+
+.truck-lights {
+  pointer-events: none;
+  opacity: var(--lights);
+  transition: opacity 1.2s;
+}
+
+.tk-beam {
+  opacity: var(--beam);
+}
+
+.wheel-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hw-spin 0.4s linear infinite paused;
+}
+
+.truck-body {
+  animation: hw-bounce 0.34s ease-in-out infinite alternate paused;
+}
+
+.tassel {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: hw-sway 0.9s ease-in-out infinite alternate paused;
+}
+
+/* The horn: a jolt, a flash of the lamps and sound waves */
+.truck.is-honking {
+  animation: hw-honk 0.5s ease-in-out;
+}
+
+.truck.is-honking .truck-lights {
+  opacity: 1;
+  transition-duration: 0.1s;
+}
+
+.tk-wave {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+}
+
+.truck.is-honking .tk-wave {
+  animation: hw-wave 0.6s ease-out;
+}
+
+.truck.is-honking .tk-wave:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.truck.is-honking .tk-wave:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+/* ── Motion ── */
+
+@keyframes hw-drive {
+  from {
+    transform: translateX(var(--shift));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes hw-drift {
+  from {
+    transform: translateX(var(--shift));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes hw-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes hw-bounce {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(2.5px);
+  }
+}
+
+@keyframes hw-sway {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes hw-twinkle {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes hw-honk {
+  20% {
+    transform: translate(-2px, -1px) rotate(-0.3deg);
+  }
+  45% {
+    transform: translate(2px, 0) rotate(0.25deg);
+  }
+  70% {
+    transform: translate(-1px, 0);
+  }
+}
+
+@keyframes hw-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25) translateX(-6px);
+  }
+}

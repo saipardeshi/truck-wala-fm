@@ -21,6 +21,11 @@
 
   --font-display: 'Yatra One', 'Baloo 2', system-ui, sans-serif;
   --font-body: 'Baloo 2', system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* The highway view: a clean Devanagari + Latin sans, an italic serif for
+     the truck slogans, and a mono for the clock and small labels */
+  --font-ui: 'Mukta', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
   color-scheme: dark;
   font-family: var(--font-body);

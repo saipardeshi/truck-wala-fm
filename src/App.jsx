@@ -1,19 +1,12 @@
 import { memo, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import {
-  HeartIcon,
-  NextIcon,
-  PauseIcon,
-  PlayIcon,
-  PrevIcon,
-  SearchIcon,
-  ShuffleIcon,
-  SteeringIcon,
-  TvIcon,
-} from './components/Icons.jsx'
-import Jhalar from './components/Jhalar.jsx'
-import NightHighway from './components/NightHighway.jsx'
-import Phool from './components/Phool.jsx'
+import Deck from './components/Deck.jsx'
+import Highway from './components/Highway.jsx'
+import { CloseIcon, HeartIcon, HornIcon, SearchIcon } from './components/Icons.jsx'
+import SideTruck from './components/SideTruck.jsx'
+import TopBar from './components/TopBar.jsx'
 import TruckCabin from './components/TruckCabin.jsx'
+import { honk } from './horn.js'
+import { useSky } from './sky.js'
 import { songs } from './songs.js'
 import { usePlayerDock } from './usePlayerDock.js'
 import { useSavedIds } from './useSavedIds.js'
@@ -80,6 +73,8 @@ const STATUS_TEXT = {
   paused: 'Ruka hua',
   ended: 'Gaana khatam',
 }
+
+const PAGE_TITLE = 'Truck Wala FM · ट्रक वाला FM'
 
 // Every playable song, in list order: what Next and Shuffle pick from unless
 // the radio is going through the favourites.
@@ -251,6 +246,19 @@ const SongRow = memo(function SongRow({ song, isCurrent, isPlaying, isFavourite,
         <span className="song-num" lang="hi">
           {song.number}
         </span>
+        {song.youtubeId ? (
+          <img
+            className="song-thumb"
+            src={`https://i.ytimg.com/vi/${song.youtubeId}/mqdefault.jpg`}
+            alt=""
+            width="44"
+            height="44"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <span className="song-thumb" aria-hidden="true" />
+        )}
         <span className="song-text">
           <span className="song-title">{song.title}</span>
           <span className="song-meta">{song.meta}</span>
@@ -314,8 +322,9 @@ const reducedMotion =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)')
 
 // ── Views ─────────────────────────────────────────────────────────────────
-// "video": the painted tailgate with a big TV. "cabin": the road seen from
-// the driver's seat, with the video on a small dashboard screen.
+// "video" (Bahar se): the painted truck driving down the highway, with the
+// player card in front. "cabin" (Andar se): the road seen from the driver's
+// seat, with the video on the dashboard stereo.
 
 const VIEW_KEY = 'truck-wala-fm:view'
 
@@ -327,31 +336,83 @@ function savedView() {
   }
 }
 
-function ViewSwitch({ view, onChange }) {
+// ── Sound ─────────────────────────────────────────────────────────────────
+
+const VOLUME_KEY = 'truck-wala-fm:volume'
+
+function savedSound() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(VOLUME_KEY))
+    if (saved && Number.isFinite(saved.volume)) {
+      return { volume: Math.min(100, Math.max(0, saved.volume)), muted: Boolean(saved.muted) }
+    }
+  } catch {
+    // Nothing saved yet, or storage is blocked.
+  }
+  return { volume: 80, muted: false }
+}
+
+// ── Slogans painted on the back of trucks, shown one at a time ──────────
+
+const SLOGANS = [
+  { text: 'Horn OK Please' },
+  { text: 'Dekho magar pyaar se' },
+  { text: 'बुरी नज़र वाले तेरा मुँह काला', lang: 'hi' },
+  { text: 'Dheere chalo, gaane suno' },
+  { text: 'Raat lambi hai, chai garam hai' },
+  { text: 'Use dipper at night' },
+  { text: 'मेरा भारत महान', lang: 'hi' },
+  { text: 'Phir milenge, chalte chalte' },
+  { text: 'Gaana khatam, safar nahi' },
+]
+const SLOGAN_MS = 6000
+
+function Slogans() {
+  const [index, setIndex] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setIndex((now) => (now + 1) % SLOGANS.length), SLOGAN_MS)
+    return () => clearInterval(timer)
+  }, [])
+  const slogan = SLOGANS[index]
   return (
-    <nav className="view-switch" aria-label="Radio ka look">
-      <div className="view-switch-track">
-        <button
-          type="button"
-          className="view-option"
-          aria-pressed={view === 'video'}
-          onClick={() => onChange('video')}
-        >
-          <TvIcon />
-          Video ke saath
-        </button>
-        <button
-          type="button"
-          className="view-option"
-          aria-pressed={view === 'cabin'}
-          onClick={() => onChange('cabin')}
-        >
-          <SteeringIcon />
-          Truck ke andar
-        </button>
-      </div>
-    </nav>
+    <p className="slogan" aria-hidden="true">
+      <span key={index} lang={slogan.lang}>
+        {slogan.text}
+      </span>
+    </p>
   )
+}
+
+function Credits() {
+  return (
+    <footer className="credits">
+      <p className="credit-love">
+        made with{' '}
+        <span className="credit-heart" role="img" aria-label="love">
+          ♥
+        </span>{' '}
+        by <strong>Sai Pardeshi</strong>
+      </p>
+      <p className="credit-note">Gaane YouTube ke player se bajte hain.</p>
+    </footer>
+  )
+}
+
+/** Shares the radio: the phone's share sheet, or WhatsApp on a computer. */
+async function shareRadio(song) {
+  const url = window.location.href.split('#')[0]
+  const text = song
+    ? `Truck Wala FM par "${song.title}" baj raha hai. Tum bhi suno!`
+    : 'Truck Wala FM: lambi sadak, purane gaane.'
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Truck Wala FM', text, url })
+    } catch {
+      // Closed without sharing.
+    }
+    return
+  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener')
 }
 
 /**
@@ -392,13 +453,22 @@ export default function App() {
   const listRef = useRef(null)
   const appRef = useRef(null)
   const dockRef = useRef(null)
+  const drawerRef = useRef(null)
+  const drawerOpenerRef = useRef(null)
   const [view, setView] = useState(savedView)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [repeat, setRepeat] = useState(false)
+  const [sound, setSound] = useState(savedSound)
+  const [honking, setHonking] = useState(false)
+  const honkTimer = useRef(0)
+  const { sky, auto: skyAuto, next: nextSky } = useSky()
   // The current view's screen box; the player is laid over it.
   const [screenSlot, setScreenSlot] = useState(null)
   usePlayerDock(screenSlot, appRef, dockRef)
 
   const changeView = (next) => {
     setView(next)
+    setDrawerOpen(false)
     try {
       localStorage.setItem(VIEW_KEY, next)
     } catch {
@@ -415,9 +485,30 @@ export default function App() {
   const next = () => dispatch({ type: 'next', roll: Math.random(), order })
   const previous = () => dispatch({ type: 'previous', order })
 
-  const { hostRef, ready, status, videoId, loadError, load, cue, play, pause } = useYouTubePlayer({
+  const {
+    hostRef,
+    ready,
+    status,
+    videoId,
+    loadError,
+    load,
+    cue,
+    play,
+    pause,
+    getTimes,
+    seek,
+    setVolume,
+  } = useYouTubePlayer({
     enabled: hasSongs,
-    onEnded: next,
+    // Repeat plays the same song again; otherwise on to the next one.
+    onEnded: () => {
+      if (repeat) {
+        seek(0)
+        play()
+      } else {
+        next()
+      }
+    },
     onError: (code) => dispatch({ type: 'error', message: describePlayerError(code) }),
   })
 
@@ -427,6 +518,16 @@ export default function App() {
     if (request.autoplay) load(id)
     else cue(id)
   }, [ready, request, load, cue])
+
+  // The volume, kept for next time.
+  useEffect(() => {
+    if (ready) setVolume(sound.volume, sound.muted)
+    try {
+      localStorage.setItem(VOLUME_KEY, JSON.stringify(sound))
+    } catch {
+      // Private mode: the volume just isn't remembered.
+    }
+  }, [ready, sound, setVolume])
 
   // A song that won't play: say so for a moment, then move on.
   useEffect(() => {
@@ -455,6 +556,11 @@ export default function App() {
     )
   }, [status, videoId, currentId, setRecent])
 
+  // The tab shows the song while one plays.
+  useEffect(() => {
+    document.title = isPlaying && current ? `${current.title} · Truck Wala FM` : PAGE_TITLE
+  }, [isPlaying, current])
+
   const toggleFavourite = (id) =>
     setFavourites((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [id, ...ids]))
 
@@ -469,11 +575,28 @@ export default function App() {
     const songsBox = listRef.current
     const row = songsBox?.querySelector('[aria-current="true"]')
     if (songsBox && row) revealRow(songsBox, row)
-  }, [request.index, isSearching, view, list])
+  }, [request.index, isSearching, view, list, drawerOpen])
 
   useEffect(() => {
     if (deferredQuery.trim() && listRef.current) listRef.current.scrollTop = 0
   }, [deferredQuery])
+
+  // The song drawer: Escape closes it, and focus goes back where it was.
+  useEffect(() => {
+    if (!drawerOpen) return
+    drawerRef.current?.focus({ preventScroll: true })
+    const onKey = (event) => {
+      if (event.key === 'Escape') setDrawerOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    const opener = drawerOpenerRef.current
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+    }
+  }, [drawerOpen])
+
+  useEffect(() => () => clearTimeout(honkTimer.current), [])
 
   const togglePlay = () => {
     if (!ready) return
@@ -511,6 +634,22 @@ export default function App() {
     setList('all')
   }
 
+  const openSongs = (event) => {
+    drawerOpenerRef.current = event?.currentTarget ?? null
+    setDrawerOpen(true)
+  }
+
+  const honkNow = () => {
+    honk()
+    setHonking(true)
+    clearTimeout(honkTimer.current)
+    honkTimer.current = setTimeout(() => setHonking(false), 650)
+  }
+
+  const changeVolume = (volume) => setSound({ volume, muted: volume === 0 })
+  const toggleMute = () =>
+    setSound((now) => (now.muted ? { volume: now.volume || 60, muted: false } : { ...now, muted: true }))
+
   let screenMessage = null
   if (!hasSongs) {
     screenMessage = (
@@ -547,6 +686,20 @@ export default function App() {
   }
   const errorText = error && skipping ? `${error} Agla gaana laga rahe hain…` : error
 
+  let position = ''
+  if (current) {
+    const inFavourites = favouriteOrder.indexOf(current.index)
+    position =
+      fromFavourites && inFavourites !== -1
+        ? `Pasand ${inFavourites + 1}/${favouriteOrder.length}`
+        : `${current.index + 1}/${playlist.length}`
+  }
+
+  let deckState = 'idle'
+  if (status === 'playing') deckState = 'live'
+  else if (status === 'buffering') deckState = 'wait'
+  if (errorText) deckState = 'error'
+
   let countText
   if (typedInHindi) countText = '0 gaane mile'
   else if (isSearching) countText = results.length === 1 ? '1 gaana mila' : `${results.length} gaane mile`
@@ -571,12 +724,24 @@ export default function App() {
   const songList = (
     <section className="route" aria-labelledby="route-title">
       <div className="route-head">
-        <h2 id="route-title" className="route-title">
-          Aaj ka safar
-        </h2>
-        <p className="route-count" role="status">
-          {countText}
-        </p>
+        <div className="route-heading">
+          <h2 id="route-title" className="route-title">
+            Aaj ka safar
+          </h2>
+          <p className="route-count" role="status">
+            {countText}
+          </p>
+        </div>
+        {view === 'video' && (
+          <button
+            type="button"
+            className="icon-btn drawer-close"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Gaanon ki list band karo"
+          >
+            <CloseIcon />
+          </button>
+        )}
       </div>
 
       <div className="lists" role="group" aria-label="Kaunse gaane dikhayein">
@@ -650,121 +815,100 @@ export default function App() {
     </section>
   )
 
-  return (
-    <div className="app" ref={appRef} data-view={view}>
-      <ViewSwitch view={view} onChange={changeView} />
+  const topBar = (
+    <TopBar
+      view={view}
+      onChangeView={changeView}
+      sky={sky}
+      skyAuto={skyAuto}
+      onNextSky={nextSky}
+      onShare={() => shareRadio(current)}
+    />
+  )
 
+  return (
+    <div className="app" ref={appRef} data-view={view} data-drawer={drawerOpen ? 'open' : 'closed'}>
       {view === 'video' ? (
         <>
-          <header className="hero">
-            <NightHighway moving={isPlaying} />
-            <Jhalar />
-            <div className="hero-text">
-              <p className="kicker">Highway ka apna radio</p>
-              <h1 className="title">
-                <span className="title-hi" lang="hi">
-                  ट्रक वाला
-                </span>{' '}
-                <span className="title-fm">FM</span>
-              </h1>
-              <p className="title-en">Truck Wala FM</p>
-              <p className="tagline">Lambi sadak, purane gaane</p>
-            </div>
-          </header>
+          <Highway sky={sky} moving={status === 'playing'}>
+            <div className="stage">
+              {topBar}
 
-          <main className="stage">
-            <section className="tailgate" aria-label="Player">
-              <Phool className="corner corner-tl" />
-              <Phool className="corner corner-tr" />
-              <Phool className="corner corner-bl" />
-              <Phool className="corner corner-br" />
-
-              <div className="tailgate-head">
-                <span className={isPlaying ? 'on-air is-live' : 'on-air'}>On Air</span>
-                <span className="status">{statusText}</span>
-              </div>
-
-              {/* The player is laid over this box (see the player dock below). */}
-              <div className="tv" ref={setScreenSlot} />
-
-              <div className="now-playing" aria-live="polite">
-                <p className="np-label">{fromFavourites ? 'Pasand ki list se' : 'Ab baj raha hai'}</p>
-                <h2 className="np-title">{current ? current.title : 'Abhi kuch nahi'}</h2>
-                <p className="np-meta">
-                  {current
-                    ? current.meta
-                    : `${playlist.length} gaane video ID ka intezaar kar rahe hain`}
-                </p>
-              </div>
-
-              {errorText && (
-                <p className="np-error" role="alert">
-                  {errorText}
-                </p>
-              )}
-
-              <div className="controls">
-                <button
-                  type="button"
-                  className="ctrl"
-                  onClick={previous}
-                  disabled={!hasSongs}
-                  aria-label="Previous song"
-                >
-                  <PrevIcon />
-                </button>
-                <button
-                  type="button"
-                  className="ctrl ctrl-main"
-                  onClick={togglePlay}
-                  disabled={!ready}
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
-                >
-                  {isPlaying ? <PauseIcon /> : <PlayIcon />}
-                </button>
-                <button
-                  type="button"
-                  className="ctrl"
-                  onClick={next}
-                  disabled={!hasSongs}
-                  aria-label="Next song"
-                >
-                  <NextIcon />
-                </button>
-              </div>
-
-              <div className="modes">
-                <button
-                  type="button"
-                  className="mode"
-                  onClick={toggleShuffle}
-                  disabled={playable.length < 2}
-                  aria-pressed={shuffle}
-                >
-                  <ShuffleIcon />
-                  Shuffle
-                  <span className="mode-state" aria-hidden="true">
-                    {shuffle ? 'On' : 'Off'}
+              <header className="brand">
+                <h1 className="brand-title">
+                  <span className="brand-hi" lang="hi">
+                    ट्रक वाला
+                  </span>
+                  <span className="brand-fm">FM</span>
+                  <span className="sr-only"> (Truck Wala FM)</span>
+                </h1>
+                <p className="brand-sub">Highway ka apna radio</p>
+                <button type="button" className="horn-btn" onClick={honkNow}>
+                  <span className="horn-icon">
+                    <HornIcon />
+                  </span>
+                  <span className="horn-text">
+                    <span lang="hi">हॉर्न ओके प्लीज़</span>
+                    <small>Horn bajao</small>
                   </span>
                 </button>
-                <button
-                  type="button"
-                  className="mode mode-heart"
-                  onClick={toggleCurrentFavourite}
-                  disabled={!currentId}
-                  aria-pressed={isFavourite}
-                >
-                  <HeartIcon filled={isFavourite} />
-                  Pasand
-                </button>
-              </div>
-            </section>
+              </header>
 
+              <div className="truck-spot">
+                <SideTruck honking={honking} />
+              </div>
+
+              <div className="stage-bottom">
+                <Slogans />
+                <Deck
+                  screenRef={setScreenSlot}
+                  song={current}
+                  label={fromFavourites ? 'Pasand ki list se' : 'Ab baj raha hai'}
+                  position={position}
+                  statusText={statusText}
+                  state={deckState}
+                  error={errorText}
+                  ready={ready}
+                  hasSongs={hasSongs}
+                  isPlaying={isPlaying}
+                  canShuffle={playable.length >= 2}
+                  shuffle={shuffle}
+                  repeat={repeat}
+                  isFavourite={isFavourite}
+                  songKey={currentId}
+                  getTimes={getTimes}
+                  seek={seek}
+                  volume={sound.volume}
+                  muted={sound.muted}
+                  onVolume={changeVolume}
+                  onToggleMute={toggleMute}
+                  onPrevious={previous}
+                  onTogglePlay={togglePlay}
+                  onNext={next}
+                  onToggleShuffle={toggleShuffle}
+                  onToggleRepeat={() => setRepeat((now) => !now)}
+                  onToggleFavourite={toggleCurrentFavourite}
+                  onShowSongs={openSongs}
+                />
+                <Credits />
+              </div>
+            </div>
+          </Highway>
+
+          <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+          <aside
+            className="drawer"
+            ref={drawerRef}
+            tabIndex={-1}
+            inert={!drawerOpen}
+            aria-label="Gaanon ki list"
+          >
             {songList}
-          </main>
+          </aside>
         </>
       ) : (
         <>
+          {topBar}
           <TruckCabin
             screenRef={setScreenSlot}
             song={current}
@@ -786,19 +930,9 @@ export default function App() {
           <main className="cabin-list" id="gaane" tabIndex={-1}>
             {songList}
           </main>
+          <Credits />
         </>
       )}
-
-      <footer className="mudflap">
-        <p className="slogans">
-          <span>Dheere chalo, gaane suno</span>
-          <span className="sep" aria-hidden="true">✦</span>
-          <span>Raat lambi hai, chai garam hai</span>
-          <span className="sep" aria-hidden="true">✦</span>
-          <span>Gaana khatam, safar nahi</span>
-        </p>
-        <p className="credit">Songs play through YouTube’s embedded player.</p>
-      </footer>
 
       {/* One YouTube player for both views. It stays put in the DOM (moving an
           iframe reloads it) and is laid over the current view's screen box. */}

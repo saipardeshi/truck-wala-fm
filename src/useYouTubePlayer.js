@@ -96,5 +96,36 @@ export function useYouTubePlayer({ enabled, onEnded, onError }) {
   const play = useCallback(() => playerRef.current?.playVideo(), [])
   const pause = useCallback(() => playerRef.current?.pauseVideo(), [])
 
-  return { hostRef, ready, status, videoId, loadError, load, cue, play, pause }
+  /** Where the song is and how long it is, in seconds (0 before it loads). */
+  const getTimes = useCallback(() => {
+    const player = playerRef.current
+    return {
+      current: player?.getCurrentTime?.() || 0,
+      duration: player?.getDuration?.() || 0,
+    }
+  }, [])
+  const seek = useCallback((seconds) => playerRef.current?.seekTo(seconds, true), [])
+  // Phones ignore the volume (it follows the device's buttons); mute works.
+  const setVolume = useCallback((volume, muted) => {
+    const player = playerRef.current
+    if (!player) return
+    player.setVolume(volume)
+    if (muted) player.mute()
+    else player.unMute()
+  }, [])
+
+  return {
+    hostRef,
+    ready,
+    status,
+    videoId,
+    loadError,
+    load,
+    cue,
+    play,
+    pause,
+    getTimes,
+    seek,
+    setVolume,
+  }
 }
