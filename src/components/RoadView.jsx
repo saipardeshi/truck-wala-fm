@@ -376,6 +376,12 @@ function RoadView({ ref, sky, stops, fort = 0 }) {
       focusable="false"
     >
       <defs>
+        <linearGradient id="rv-sky-subah" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#7fa8d8" />
+          <stop offset="0.5" stopColor="#f3b7b0" />
+          <stop offset="0.82" stopColor="#ffd6a0" />
+          <stop offset="1" stopColor="#fff0c8" />
+        </linearGradient>
         <linearGradient id="rv-sky-din" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#4fa6e8" />
           <stop offset="0.7" stopColor="#bfe4ff" />

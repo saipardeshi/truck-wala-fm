@@ -70,10 +70,9 @@
   color: #fff;
 }
 
+/* Inside the cab the bar sits on the painted ceiling */
 .topbar-cabin {
-  padding-bottom: 10px;
-  background: var(--night);
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  padding-bottom: 8px;
 }
 
 .tb-left {
@@ -850,11 +849,13 @@
   opacity: 0.65;
 }
 
+/* Inside the cab: a dark strip under the dashboard */
 .app[data-view='cabin'] .credits {
-  margin-top: auto;
-  padding: 26px 16px 30px;
-  background: var(--night);
-  border-top: 1px solid rgb(255 255 255 / 0.08);
+  min-height: 46px;
+  padding: 12px 16px;
+  background: #0c0505;
+  border-top: 1px solid rgb(255 255 255 / 0.06);
+  transition: padding-right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* ───────────── The song drawer ───────────── */
@@ -924,8 +925,13 @@
     display: none;
   }
 
-  .app[data-drawer='open'] .stage {
+  .app[data-drawer='open'] .stage,
+  .app[data-drawer='open'] .cabin {
     padding-right: 440px;
+  }
+
+  .app[data-drawer='open'][data-view='cabin'] .credits {
+    padding-right: 456px;
   }
 }
 

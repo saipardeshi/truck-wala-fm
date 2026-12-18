@@ -55,20 +55,18 @@ function TopBar({ view, onChangeView, sky, skyAuto, onNextSky, onShare }) {
       </div>
 
       <nav className="tb-right" aria-label="Radio ke options">
-        {view === 'video' && (
-          <button
-            type="button"
-            className="tb-btn"
-            onClick={onNextSky}
-            aria-label={`Aasmaan: ${skyName}${skyAuto ? ', ghadi ke hisaab se' : ''}. Badalne ke liye dabao`}
-          >
-            <SkyGlyph />
-            <span className="tb-label">
-              {skyName}
-              {skyAuto && <span className="tb-auto"> · auto</span>}
-            </span>
-          </button>
-        )}
+        <button
+          type="button"
+          className="tb-btn"
+          onClick={onNextSky}
+          aria-label={`Aasmaan: ${skyName}${skyAuto ? ', ghadi ke hisaab se' : ''}. Badalne ke liye dabao`}
+        >
+          <SkyGlyph />
+          <span className="tb-label">
+            {skyName}
+            {skyAuto && <span className="tb-auto"> · auto</span>}
+          </span>
+        </button>
         <button
           type="button"
           className="tb-btn"
