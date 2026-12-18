@@ -126,3 +126,93 @@ export function NextIcon() {
     </svg>
   )
 }
+
+const LINE = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2.1,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+}
+
+export function RepeatIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path {...LINE} d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3" />
+    </svg>
+  )
+}
+
+export function VolumeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M4 9.2h3.3L12 5v14l-4.7-4.2H4a1 1 0 0 1-1-1v-3.6a1 1 0 0 1 1-1Z" />
+      <path {...LINE} d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2" />
+    </svg>
+  )
+}
+
+export function MuteIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M4 9.2h3.3L12 5v14l-4.7-4.2H4a1 1 0 0 1-1-1v-3.6a1 1 0 0 1 1-1Z" />
+      <path {...LINE} d="m16 9.5 5 5M21 9.5l-5 5" />
+    </svg>
+  )
+}
+
+export function ShareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="18" cy="5.5" r="2.6" {...LINE} />
+      <circle cx="6" cy="12" r="2.6" {...LINE} />
+      <circle cx="18" cy="18.5" r="2.6" {...LINE} />
+      <path {...LINE} d="m8.4 10.7 7.2-3.9M8.4 13.3l7.2 3.9" />
+    </svg>
+  )
+}
+
+export function HornIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path {...LINE} d="M3.5 10v4a1 1 0 0 0 1 1h2.2l8.8 4.2V4.8L6.7 9H4.5a1 1 0 0 0-1 1ZM6.7 15l1.1 4.4M18.5 9.2c.9.7 1.4 1.7 1.4 2.8s-.5 2.1-1.4 2.8" />
+    </svg>
+  )
+}
+
+export function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path {...LINE} strokeWidth="2.4" d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  )
+}
+
+export function SunIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="4.2" fill="currentColor" />
+      <path {...LINE} d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+    </svg>
+  )
+}
+
+/** The sun on the horizon: morning or evening. */
+export function HorizonSunIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M6.5 16.5a5.5 5.5 0 0 1 11 0Z" />
+      <path {...LINE} d="M2.5 19.5h19M12 4.5v2.6M4.6 8.6l1.8 1.8M19.4 8.6l-1.8 1.8" />
+    </svg>
+  )
+}
+
+export function TruckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path {...LINE} d="M9 17.5h6M2.8 17.5V8.2a1 1 0 0 1 1-1h11v10.3M14.8 10.2h3.4l3 3.6v3.7h-1.4" />
+      <circle cx="6.5" cy="17.8" r="2" {...LINE} />
+      <circle cx="17.5" cy="17.8" r="2" {...LINE} />
+    </svg>
+  )
+}

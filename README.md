@@ -1,8 +1,13 @@
 # Truck Wala FM · ट्रक वाला FM
 
-_Lambi sadak, purane gaane._ A web radio for 90s Bollywood songs, dressed up in
-hand-painted truck art on a night highway. Songs play through YouTube's embedded
-player.
+_Lambi sadak, purane gaane._ A web radio for 90s Bollywood songs. A hand-painted
+truck drives down a highway while a song plays and stops when it pauses, under a
+sky that follows the clock (subah, din, shaam, raat; tap the sky button to pick
+one). Songs play through YouTube's embedded player.
+
+The "sun rahe hain" count in the top bar is made up: it follows the time of day
+and drifts a little, so the radio feels busy. There is no server counting real
+listeners.
 
 **Listen online:** https://saipardeshi.github.io/truck-wala-fm/
 

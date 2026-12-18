@@ -6,62 +6,6 @@
   overflow-x: clip;
 }
 
-/* ───────────── View switch: video or the driver's seat ───────────── */
-
-.view-switch {
-  position: relative;
-  z-index: 4;
-  display: flex;
-  justify-content: center;
-  padding: 8px 12px;
-  background: var(--night);
-  border-bottom: 2px solid rgba(255, 182, 39, 0.35);
-}
-
-.view-switch-track {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: rgba(255, 243, 214, 0.06);
-  border: 2px solid rgba(255, 243, 214, 0.25);
-  border-radius: 999px;
-}
-
-.view-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 14px;
-  font-weight: 700;
-  font-size: 0.9rem;
-  line-height: 1.2;
-  color: var(--text-muted);
-  cursor: pointer;
-  background: transparent;
-  border: 2px solid transparent;
-  border-radius: 999px;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-
-.view-option svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-}
-
-.view-option:hover {
-  color: var(--cream);
-}
-
-.view-option[aria-pressed='true'] {
-  color: var(--ink);
-  background: var(--marigold);
-  border-color: var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
-}
-
 /* The one YouTube player, laid over the current view's screen box by
    usePlayerDock. Hidden until it has been placed. */
 .player-dock {
@@ -70,377 +14,6 @@
   overflow: hidden;
   visibility: hidden;
   background: #000;
-}
-
-/* ───────────── Hero: night highway ───────────── */
-
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: clamp(340px, 42vw, 560px);
-  background: var(--night);
-}
-
-/* Let the road fade into the page's tarmac */
-.hero::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 70px;
-  background: linear-gradient(transparent, var(--asphalt));
-  pointer-events: none;
-}
-
-.scene {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-}
-
-.scene-text {
-  font-family: var(--font-display);
-}
-
-.jhalar {
-  display: block;
-  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
-}
-
-.hero-text {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 10px 16px 0;
-  text-align: center;
-}
-
-.kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7em;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--marigold);
-}
-
-.kicker::before,
-.kicker::after {
-  content: '';
-  width: 26px;
-  height: 2px;
-  background: currentColor;
-  opacity: 0.7;
-}
-
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0 0.22em;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(3rem, 9.5vw, 6rem);
-  line-height: 1.15;
-}
-
-/* Sign-painter lettering: dark keyline, then a pink and ink drop shade */
-.title-hi {
-  color: var(--marigold);
-  -webkit-text-stroke: 0.09em var(--ink);
-  paint-order: stroke fill;
-  text-shadow:
-    0.045em 0.055em 0 var(--pink),
-    0.09em 0.11em 0 var(--ink),
-    0 0 0.5em rgba(255, 182, 39, 0.35);
-}
-
-.title-fm {
-  display: inline-block;
-  padding: 0.02em 0.32em 0;
-  font-size: 0.5em;
-  line-height: 1.25;
-  color: var(--cream);
-  background: var(--pink);
-  border: 0.08em solid var(--ink);
-  border-radius: 0.28em;
-  box-shadow:
-    0.08em 0.08em 0 var(--peacock),
-    0.15em 0.15em 0 var(--ink);
-  transform: rotate(-6deg) translateY(-0.1em);
-}
-
-.title-en {
-  font-family: var(--font-display);
-  font-size: clamp(0.8rem, 2.2vw, 1rem);
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--cream);
-  opacity: 0.85;
-}
-
-.tagline {
-  margin-top: 4px;
-  font-family: var(--font-display);
-  font-size: clamp(1.15rem, 3.4vw, 1.6rem);
-  color: var(--parrot);
-  text-shadow:
-    0 0 10px rgba(78, 224, 138, 0.55),
-    0.06em 0.06em 0 var(--ink);
-}
-
-/* Scene animation: stars and bulbs always twinkle; the road only moves
-   while a song is playing. */
-.scene .twinkle {
-  animation: twinkle 3.2s ease-in-out infinite;
-}
-
-.scene .bulb {
-  animation: bulb 1.5s ease-in-out infinite;
-}
-
-.scene .lane {
-  animation: 0.55s linear infinite paused;
-}
-
-.scene .lane-far {
-  animation-name: lane-far;
-}
-
-.scene .lane-mid {
-  animation-name: lane-mid;
-}
-
-.scene .lane-near {
-  animation-name: lane-near;
-}
-
-.scene[data-moving='true'] .lane {
-  animation-play-state: running;
-}
-
-.scene .smoke circle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: puff 4s ease-out infinite;
-}
-
-.scene .smoke circle:nth-child(2) {
-  animation-delay: 2s;
-}
-
-.scene .far-lights {
-  animation: far-lights 6s ease-in-out infinite;
-}
-
-@keyframes twinkle {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-@keyframes bulb {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-@keyframes lane-far {
-  to {
-    stroke-dashoffset: -7px;
-  }
-}
-
-@keyframes lane-mid {
-  to {
-    stroke-dashoffset: -17px;
-  }
-}
-
-@keyframes lane-near {
-  to {
-    stroke-dashoffset: -38px;
-  }
-}
-
-@keyframes puff {
-  from {
-    opacity: 0.5;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-26px) scale(2.6);
-  }
-}
-
-@keyframes far-lights {
-  0%,
-  100% {
-    opacity: 0.2;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-/* ───────────── Stage ───────────── */
-
-.stage {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  gap: 40px;
-  align-items: start;
-  width: min(1140px, 100%);
-  margin: clamp(-90px, -7vw, -40px) auto 0;
-  padding: 0 28px 64px;
-}
-
-/* ───────────── Player: the painted tailgate ───────────── */
-
-.tailgate {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
-  padding: 24px clamp(16px, 3vw, 28px) 28px;
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255, 46, 126, 0.2), transparent 65%),
-    linear-gradient(165deg, var(--plum), var(--plum-deep));
-  border: 10px solid;
-  border-image: repeating-linear-gradient(
-      45deg,
-      var(--pink) 0 10px,
-      var(--marigold) 10px 20px,
-      var(--green) 20px 30px,
-      var(--peacock) 30px 40px
-    )
-    10;
-  box-shadow:
-    0 0 0 3px var(--ink),
-    0 30px 60px -20px rgba(0, 0, 0, 0.85);
-}
-
-/* Hand-painted pinstripe inside the border */
-.tailgate::before {
-  content: '';
-  position: absolute;
-  inset: 7px;
-  border: 2px dashed rgba(255, 243, 214, 0.3);
-  border-radius: 6px;
-  pointer-events: none;
-}
-
-.corner {
-  position: absolute;
-  z-index: 2;
-  width: 46px;
-  height: 46px;
-  filter: drop-shadow(0 2px 0 var(--ink));
-}
-
-.corner-tl {
-  top: -27px;
-  left: -27px;
-}
-
-.corner-tr {
-  top: -27px;
-  right: -27px;
-}
-
-.corner-bl {
-  bottom: -27px;
-  left: -27px;
-}
-
-.corner-br {
-  bottom: -27px;
-  right: -27px;
-}
-
-.tailgate-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.on-air {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.25em 0.85em;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(255, 243, 214, 0.55);
-  border: 2px solid rgba(255, 243, 214, 0.3);
-  border-radius: 999px;
-  transition:
-    background-color 0.3s,
-    box-shadow 0.3s;
-}
-
-.on-air::before {
-  content: '';
-  width: 0.6em;
-  height: 0.6em;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.on-air.is-live {
-  color: #fff;
-  background: var(--red);
-  border-color: var(--ink);
-  box-shadow: 0 0 18px rgba(215, 38, 61, 0.75);
-}
-
-.on-air.is-live::before {
-  animation: blink 1.2s steps(2, jump-none) infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0.2;
-  }
-}
-
-.status {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  text-align: right;
-}
-
-/* The video sits in a chrome-and-paint TV frame */
-/* YouTube only plays in a box at least 200 × 200, so on a narrow phone the
-   inside of the 4px border never goes below 200px tall (the video letterboxes).
-   min-width: 0 and the stretch stop that minimum height from widening the TV
-   through the aspect ratio. */
-.tv {
-  position: relative;
-  justify-self: stretch;
-  margin: 8px;
-  min-width: 0;
-  aspect-ratio: 16 / 9;
-  min-height: 208px;
-  overflow: hidden;
-  background: #000;
-  border: 4px solid var(--cream);
-  border-radius: 14px;
-  box-shadow:
-    0 0 0 4px var(--ink),
-    0 0 0 8px var(--marigold),
-    0 0 40px rgba(18, 164, 217, 0.3);
 }
 
 .tv-screen,
@@ -462,16 +35,16 @@
   text-align: center;
   color: var(--text-muted);
   background:
-    repeating-linear-gradient(0deg, rgba(255, 243, 214, 0.04) 0 2px, transparent 2px 4px),
-    radial-gradient(circle at 50% 40%, #2a1347, #07061a 75%);
+    repeating-linear-gradient(0deg, rgb(255 243 214 / 0.04) 0 2px, transparent 2px 4px),
+    radial-gradient(circle at 50% 40%, #2a1d3f, #08070f 75%);
 }
 
 .tv-big {
-  font-family: var(--font-display);
-  font-size: clamp(1.4rem, 4.5vw, 2rem);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
   line-height: 1.2;
   color: var(--marigold);
-  text-shadow: 0.06em 0.06em 0 var(--ink);
 }
 
 .tv-static {
@@ -484,120 +57,1285 @@
   }
 }
 
-.now-playing {
-  display: grid;
-  gap: 4px;
-  text-align: center;
+/* ───────────── Top bar: clock, listeners, options ───────────── */
+
+.topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(12px, 2.2svh, 22px) clamp(14px, 3vw, 40px) 0;
+  color: #fff;
 }
 
-.np-label {
-  font-size: 0.75rem;
+.topbar-cabin {
+  padding-bottom: 10px;
+  background: var(--night);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.tb-left {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2.4vw, 28px);
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.tb-clock {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
+}
+
+.tb-clock sup {
+  margin-left: 1px;
+  font-size: 0.58em;
+  vertical-align: 0.6em;
+  opacity: 0.75;
+}
+
+.tb-ampm {
+  margin-left: 0.3em;
+  font-size: 0.7em;
+  opacity: 0.8;
+}
+
+.tb-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgb(10 10 20 / 0.28);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.tb-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-live-label {
+  opacity: 0.8;
+}
+
+.tb-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3ee07f;
+  animation: live-pulse 2s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(62 224 127 / 0.6);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgb(62 224 127 / 0);
+  }
+}
+
+.tb-right {
+  display: flex;
+  gap: 2px;
+}
+
+.tb-btn {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 58px;
+  padding: 8px 8px 6px;
+  color: #fff;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  transition: background-color 0.15s;
+}
+
+.tb-btn svg {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.35));
+}
+
+.tb-label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.64rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+}
+
+.tb-auto {
+  text-transform: lowercase;
+  opacity: 0.7;
+}
+
+.tb-btn:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* ───────────── Bahar se: the stage over the highway ───────────── */
+
+.stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  transition: padding-right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.brand {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: clamp(0px, 1.2svh, 20px) 16px 0;
+  text-align: center;
+  color: #fff;
+}
+
+.brand-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.12em;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: clamp(3rem, min(9vw, 11svh), 6.8rem);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  text-shadow:
+    0 6px 34px rgb(0 0 0 / 0.38),
+    0 2px 3px rgb(0 0 0 / 0.22);
+}
+
+.brand-hi {
+  padding-top: 0.06em;
+}
+
+.brand-fm {
+  margin-top: 0.36em;
+  padding: 0.16em 0.34em 0.06em;
+  font-size: 0.26em;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-shadow: none;
+  background: var(--marigold);
+  border-radius: 0.3em;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.28);
+  transform: rotate(-6deg);
+}
+
+.brand-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9em;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: clamp(0.6rem, 1.3vw, 0.76rem);
+  line-height: 1;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
+  opacity: 0.92;
+}
+
+.brand-sub::before,
+.brand-sub::after {
+  content: '';
+  width: clamp(18px, 4vw, 44px);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.horn-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: clamp(6px, 1.4svh, 14px);
+  padding: 5px 18px 5px 5px;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  background: rgb(12 10 22 / 0.4);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+  transition:
+    transform 0.12s,
+    background-color 0.15s;
+}
+
+.horn-btn:hover {
+  background: rgb(12 10 22 / 0.55);
+}
+
+.horn-btn:active {
+  transform: scale(0.96);
+}
+
+.horn-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--ink);
+  background: radial-gradient(circle at 35% 30%, #ffe4a8, var(--marigold) 55%, var(--saffron));
+  border-radius: 50%;
+}
+
+.horn-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.horn-text {
+  display: grid;
+  line-height: 1.15;
+}
+
+.horn-text span {
+  font-family: var(--font-ui);
   font-weight: 700;
+  font-size: 1.02rem;
+}
+
+.horn-text small {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
   letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+/* The truck fills whatever height is left between the title and the player */
+.truck-spot {
+  flex: 1 1 0;
+  width: min(100%, 1100px);
+  min-height: clamp(130px, 25svh, 300px);
+  max-height: 480px;
+  margin: clamp(4px, 1.5svh, 18px) auto 0;
+  padding: 0 16px;
+}
+
+.stage-bottom {
+  display: grid;
+  justify-items: center;
+  gap: clamp(8px, 1.4svh, 14px);
+  margin-top: auto;
+  padding: clamp(6px, 1.2svh, 12px) clamp(12px, 3vw, 32px) clamp(10px, 2svh, 20px);
+}
+
+.slogan {
+  min-height: 1.35em;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+  line-height: 1.3;
+  text-align: center;
+  color: #fff6e6;
+  text-shadow:
+    0 2px 14px rgb(0 0 0 / 0.65),
+    0 0 2px rgb(0 0 0 / 0.4);
+}
+
+.slogan span {
+  display: inline-block;
+  animation: slogan 6s ease-in-out both;
+}
+
+/* Instrument Serif has no Devanagari */
+.slogan span:lang(hi) {
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+@keyframes slogan {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(3px);
+  }
+  10%,
+  88% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+    filter: blur(2px);
+  }
+}
+
+/* ───────────── The player card ───────────── */
+
+.deck {
+  --screen-w: clamp(300px, 30vw, 390px);
+  display: grid;
+  grid-template-columns: var(--screen-w) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  width: min(980px, 100%);
+  padding: 12px;
+  color: var(--cream);
+  background: linear-gradient(180deg, rgb(26 20 38 / 0.6), rgb(12 9 20 / 0.74));
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 26px;
+  box-shadow:
+    0 30px 60px -24px rgb(0 0 0 / 0.75),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+}
+
+/* YouTube only plays in a box at least 200 × 200, so the inside of the
+   3px border never goes below 200px tall (the video letterboxes). */
+.deck-screen {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  min-height: 206px;
+  background: #000;
+  border: 3px solid rgb(0 0 0 / 0.55);
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.deck-body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 6px 2px 0;
+}
+
+.deck-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.deck-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.68rem;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.deck-state::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.deck-state[data-state='live'] {
+  color: #ff6b7d;
+}
+
+.deck-state[data-state='live']::before {
+  background: #ff3b4f;
+  box-shadow: 0 0 10px #ff3b4f;
+  animation: blink 1.2s steps(2, jump-none) infinite;
+}
+
+.deck-state[data-state='wait'] {
+  color: var(--marigold);
+}
+
+.deck-state[data-state='error'] {
+  color: #ff8a8a;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.deck-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.deck-pos {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.deck-label {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.64rem;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-transform: uppercase;
   color: var(--parrot);
 }
 
-.np-title {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(1.5rem, 4.4vw, 2.1rem);
-  line-height: 1.2;
-  color: var(--cream);
-  text-shadow:
-    0.05em 0.05em 0 var(--pink),
-    0.1em 0.1em 0 var(--ink);
-  text-wrap: balance;
+.deck-title {
+  margin-top: 4px;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: clamp(1.1rem, 1.9vw, 1.42rem);
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
 }
 
-.np-meta {
-  font-size: 0.95rem;
+.deck-meta {
+  overflow: hidden;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--text-muted);
+}
+
+.deck-error {
+  font-size: 0.82rem;
+}
+
+.progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.time {
+  min-width: 3.6ch;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.time:last-child {
+  text-align: right;
+}
+
+/* Sliders: a thin track that fills with marigold up to the thumb */
+.slider {
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  cursor: pointer;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--marigold) var(--fill), rgb(255 255 255 / 0.18) var(--fill));
+}
+
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--marigold) var(--fill), rgb(255 255 255 / 0.18) var(--fill));
+}
+
+.slider::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff6e0;
+  box-shadow:
+    0 0 0 4px rgb(255 182 39 / 0.25),
+    0 2px 6px rgb(0 0 0 / 0.4);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff6e0;
+  box-shadow:
+    0 0 0 4px rgb(255 182 39 / 0.25),
+    0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+.slider:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.slider:focus-visible {
+  outline: none;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--marigold);
+  outline-offset: 2px;
+}
+
+.slider:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--marigold);
+  outline-offset: 2px;
+}
+
+.deck-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.deck-transport {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  color: var(--cream);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.12s;
+}
+
+.icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* Shuffle and repeat: marigold with a dot under them when on */
+.icon-btn[aria-pressed='true'] {
+  color: var(--marigold);
+}
+
+.deck-transport .icon-btn[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.play-btn {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 4px;
+  padding: 0;
+  color: var(--ink);
+  cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #ffe6a8 0%, var(--marigold) 45%, var(--saffron) 100%);
+  border: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 10px 24px -6px rgb(255 140 30 / 0.6),
+    inset 0 -2px 0 rgb(0 0 0 / 0.15);
+  transition:
+    transform 0.12s,
+    filter 0.15s;
+}
+
+.play-btn svg {
+  width: 26px;
+  height: 26px;
+}
+
+.play-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.play-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.play-btn:focus-visible {
+  outline-offset: 4px;
+}
+
+.play-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.deck-extras {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 14px 6px 11px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.88rem;
+  line-height: 1;
+  color: var(--cream);
+  cursor: pointer;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.deck-chip svg {
+  width: 18px;
+  height: 18px;
+}
+
+.deck-chip:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.deck-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.deck-heart svg {
+  color: var(--pink);
+}
+
+.deck-heart[aria-pressed='true'] {
+  color: #fff;
+  background: rgb(255 46 126 / 0.22);
+  border-color: rgb(255 46 126 / 0.6);
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.slider-volume {
+  width: 84px;
+}
+
+/* ───────────── Credits ───────────── */
+
+/* One line when there is room, two when there is not */
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 14px;
+  padding: 2px 16px 0;
+  text-align: center;
+  color: rgb(255 246 230 / 0.8);
+}
+
+.credit-love {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.credit-love strong {
+  font-weight: 600;
+  color: #fff;
+}
+
+.credit-heart {
+  display: inline-block;
+  color: var(--pink);
+  animation: heart-beat 1.6s ease-in-out infinite;
+}
+
+@keyframes heart-beat {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.25);
+  }
+  30% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.15);
+  }
+}
+
+.credit-note {
+  font-size: 0.72rem;
+  opacity: 0.65;
+}
+
+.app[data-view='cabin'] .credits {
+  margin-top: auto;
+  padding: 26px 16px 30px;
+  background: var(--night);
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+/* ───────────── The song drawer ───────────── */
+
+.drawer {
+  position: fixed;
+  z-index: 30;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  padding: 16px 12px 12px;
+  background: rgb(14 11 24 / 0.84);
+  border-left: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: -30px 0 60px -20px rgb(0 0 0 / 0.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  backdrop-filter: blur(24px) saturate(1.3);
+  outline: none;
+  transform: translateX(104%);
+  visibility: hidden;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 0.35s;
+}
+
+.app[data-drawer='open'] .drawer {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.drawer .route {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.drawer .songs-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.drawer-backdrop {
+  position: fixed;
+  z-index: 29;
+  inset: 0;
+  background: rgb(4 3 10 / 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.app[data-drawer='open'] .drawer-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Wide screens: the list sits beside the stage, which makes room for it */
+@media (min-width: 1180px) {
+  .drawer-backdrop {
+    display: none;
+  }
+
+  .app[data-drawer='open'] .stage {
+    padding-right: 440px;
+  }
+}
+
+/* ───────────── The song list ───────────── */
+
+.route {
+  padding: 16px 12px 12px;
+  background: rgb(16 12 26 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 22px;
+  box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.7);
+}
+
+.route-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 6px 12px;
+}
+
+.route-heading {
+  display: grid;
+  gap: 3px;
+}
+
+.route-title {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.route-count {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.drawer-close {
+  flex: none;
+  margin: -6px -4px 0 0;
+}
+
+/* Sab gaane / Pasand / Haal hi mein: which songs the list shows */
+.lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 6px 12px;
+}
+
+.list-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 13px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.88rem;
+  line-height: 1;
+  color: var(--cream);
+  cursor: pointer;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.list-tab svg {
+  width: 15px;
+  height: 15px;
+  color: var(--pink);
+}
+
+.list-tab:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.list-tab[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--marigold);
+  border-color: transparent;
+}
+
+.list-tab[aria-pressed='true'] svg {
+  color: var(--ink);
+}
+
+.list-count {
+  min-width: 1.6em;
+  padding: 0 0.45em;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.6;
+  text-align: center;
+  background: rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+}
+
+.list-tab[aria-pressed='true'] .list-count {
+  background: rgb(26 11 46 / 0.16);
+}
+
+.list-hint {
+  margin: -4px 8px 12px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.search {
+  position: relative;
+  margin: 0 6px 10px;
+}
+
+.search svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px 8px 42px;
+  /* 16px or more stops iOS zooming in on focus */
+  font: inherit;
+  font-size: 1rem;
+  color: var(--cream);
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 14px;
+}
+
+.search input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+.search input:hover {
+  border-color: rgb(255 255 255 / 0.26);
+}
+
+.search input:focus-visible {
+  border-color: var(--marigold);
+  outline-offset: 2px;
+}
+
+/* The list scrolls on its own, so 1,000 songs don't make the page endless */
+.songs-scroll {
+  max-height: min(70svh, 760px);
+  margin-right: -4px;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+
+.songs {
+  display: grid;
+  /* Rows as wide as the list, however long a title is (it gets an
+     ellipsis), so the hearts stay in view */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Rows off-screen skip layout and paint until scrolled to */
+.songs > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
+}
+
+.song-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: center;
+  border-radius: 14px;
+  transition: background-color 0.15s;
+}
+
+.song-row:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+
+/* The playing song: its whole row, heart included, lights up */
+.song-row.is-current {
+  background: linear-gradient(90deg, rgb(255 182 39 / 0.2), rgb(255 182 39 / 0.04));
+  box-shadow: inset 0 0 0 1px rgb(255 182 39 / 0.45);
+}
+
+.song {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 7px 6px 7px 8px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+}
+
+.song:disabled {
+  cursor: default;
+}
+
+.song:disabled .song-text {
+  opacity: 0.6;
+}
+
+.song-num {
+  flex: none;
+  min-width: calc(var(--num-digits, 2) * 0.6em + 2px);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+.song[aria-current='true'] .song-num {
+  color: var(--marigold);
+}
+
+.song-thumb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgb(255 182 39 / 0.3), rgb(255 46 126 / 0.25));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+.song-text {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.song-title,
+.song-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.song-title {
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+}
+
+.song-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.heart {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: rgb(255 243 214 / 0.4);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  transition:
+    color 0.15s,
+    transform 0.12s;
+}
+
+.heart svg {
+  width: 21px;
+  height: 21px;
+}
+
+.heart:hover {
+  color: var(--cream);
+}
+
+.heart:active {
+  transform: scale(0.9);
+}
+
+.heart[aria-pressed='true'] {
+  color: var(--pink);
+}
+
+/* The pop when a song is liked (rows, the Pasand button, the cabin's key) */
+.is-popping svg {
+  animation: heart-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes heart-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  45% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.songs-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.chip-button {
+  padding: 0.4em 1.1em;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  background: var(--marigold);
+  border: 0;
+  border-radius: 999px;
+}
+
+.chip {
+  flex: none;
+  padding: 0.15em 0.6em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--marigold);
+  border: 1px dashed rgb(255 182 39 / 0.7);
+  border-radius: 999px;
+}
+
+/* A song YouTube wouldn't play this time */
+.chip-broken {
+  color: #ff8a8a;
+  border-color: rgb(255 138 138 / 0.7);
+}
+
+.eq {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+  margin-right: 2px;
+}
+
+.eq span {
+  width: 4px;
+  height: 35%;
+  background: var(--marigold);
+  border-radius: 2px;
+}
+
+.eq span:nth-child(2) {
+  height: 70%;
+}
+
+.eq.is-active span {
+  animation: eq 0.9s ease-in-out infinite alternate;
+}
+
+.eq.is-active span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.eq.is-active span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+@keyframes eq {
+  from {
+    height: 20%;
+  }
+  to {
+    height: 100%;
+  }
 }
 
 .np-error {
   padding: 8px 14px;
   font-size: 0.9rem;
   text-align: center;
-  background: rgba(215, 38, 61, 0.18);
-  border: 2px solid var(--red);
-  border-radius: 10px;
+  background: rgb(215 38 61 / 0.18);
+  border: 1px solid rgb(255 90 110 / 0.7);
+  border-radius: 12px;
 }
 
-/* Controls: chrome headlamps with painted rims */
-.controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(20px, 6vw, 36px);
-  padding-top: 6px;
-}
-
-.ctrl {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  padding: 0;
-  color: var(--ink);
-  cursor: pointer;
-  border: 3px solid var(--ink);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff 0%, #dcdce6 24%, #8f8fa0 70%, #5b5b6a 100%);
-  box-shadow:
-    0 0 0 3px var(--peacock),
-    0 0 0 6px var(--ink),
-    0 8px 14px rgba(0, 0, 0, 0.45);
-  transition:
-    transform 0.12s,
-    filter 0.12s;
-}
-
-.ctrl svg {
-  width: 24px;
-  height: 24px;
-}
-
-.ctrl-main {
-  width: 80px;
-  height: 80px;
-  background: radial-gradient(circle at 35% 30%, #fff8dc 0%, var(--marigold) 42%, var(--saffron) 100%);
-  box-shadow:
-    0 0 0 4px var(--pink),
-    0 0 0 8px var(--ink),
-    0 0 32px rgba(255, 182, 39, 0.5);
-}
-
-.ctrl-main svg {
-  width: 34px;
-  height: 34px;
-}
-
-.ctrl:hover:not(:disabled) {
-  filter: brightness(1.1);
-}
-
-.ctrl:active:not(:disabled) {
-  transform: translateY(2px) scale(0.96);
-}
-
-.ctrl:focus-visible {
-  outline-offset: 10px;
-}
-
-.ctrl:disabled {
-  cursor: not-allowed;
-  filter: grayscale(0.7);
-  opacity: 0.5;
-}
-
-/* Shuffle and Pasand: painted toggles under the headlamps */
-.modes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
+/* ───────────── Painted toggles on the cabin's stereo ───────────── */
 
 .mode {
   display: inline-flex;
@@ -609,8 +1347,8 @@
   font-size: 0.95rem;
   color: var(--cream);
   cursor: pointer;
-  background: rgba(0, 0, 0, 0.25);
-  border: 2px solid rgba(255, 243, 214, 0.45);
+  background: rgb(0 0 0 / 0.25);
+  border: 2px solid rgb(255 243 214 / 0.45);
   border-radius: 999px;
   transition:
     background-color 0.15s,
@@ -655,526 +1393,138 @@
   opacity: 0.5;
 }
 
-/* Pasand: the heart toggle, in both views */
-.mode-heart {
-  padding-right: 14px;
-}
-
-.mode-heart[aria-pressed='true'] {
-  color: var(--cream);
-  background: var(--pink);
-}
-
-/* ───────────── Playlist: the route board ───────────── */
-
-.route {
-  padding: 18px 12px 12px;
-  background:
-    radial-gradient(90% 50% at 100% 0%, rgba(78, 224, 138, 0.14), transparent 70%),
-    linear-gradient(180deg, #0f2b28, #0a1c1d);
-  border: 3px solid var(--marigold);
-  border-radius: 20px;
-  box-shadow:
-    0 0 0 3px var(--ink),
-    8px 8px 0 3px var(--pink),
-    8px 8px 0 6px var(--ink);
-}
-
-.route-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin: 0 6px 10px;
-  padding-bottom: 10px;
-  border-bottom: 2px dashed rgba(255, 182, 39, 0.5);
-}
-
-.route-title {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.7rem;
-  line-height: 1.2;
-  color: var(--marigold);
-  -webkit-text-stroke: 0.07em var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0.06em 0.07em 0 var(--ink);
-}
-
-.route-count {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-/* Sab gaane / Pasand / Haal hi mein: which songs the board shows */
-.lists {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 6px 12px;
-}
-
-.list-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 12px;
-  font: inherit;
-  font-weight: 700;
-  font-size: 0.9rem;
-  color: var(--cream);
-  cursor: pointer;
-  background: rgba(0, 0, 0, 0.25);
-  border: 2px solid rgba(255, 243, 214, 0.35);
-  border-radius: 999px;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
-}
-
-.list-tab svg {
-  width: 16px;
-  height: 16px;
-  color: var(--pink);
-}
-
-.list-tab:hover {
-  border-color: var(--cream);
-}
-
-.list-tab[aria-pressed='true'] {
-  color: var(--ink);
-  background: var(--marigold);
-  border-color: var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
-}
-
-.list-tab[aria-pressed='true'] svg {
-  color: var(--ink);
-}
-
-.list-count {
-  min-width: 1.6em;
-  padding: 0 0.4em;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  text-align: center;
-  background: rgba(255, 243, 214, 0.14);
-  border-radius: 999px;
-}
-
-.list-tab[aria-pressed='true'] .list-count {
-  color: var(--cream);
-  background: var(--ink);
-}
-
-.list-hint {
-  margin: -4px 8px 12px;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-/* Search: a painted number-plate strip */
-.search {
-  position: relative;
-  margin: 0 6px 12px;
-}
-
-.search svg {
-  position: absolute;
-  top: 50%;
-  left: 14px;
-  width: 20px;
-  height: 20px;
-  color: var(--marigold);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.search input {
-  width: 100%;
-  min-height: 46px;
-  padding: 8px 14px 8px 44px;
-  /* 16px or more stops iOS zooming in on focus */
-  font: inherit;
-  font-size: 1rem;
-  color: var(--cream);
-  background: rgba(0, 0, 0, 0.32);
-  border: 2px solid rgba(255, 182, 39, 0.55);
-  border-radius: 999px;
-}
-
-.search input::placeholder {
-  color: var(--text-muted);
-  opacity: 0.85;
-}
-
-.search input:hover {
-  border-color: rgba(255, 182, 39, 0.8);
-}
-
-.search input:focus-visible {
-  border-color: var(--marigold);
-  outline-offset: 2px;
-}
-
-/* The list scrolls inside the board, so 1,000 songs don't make the page endless */
-.songs-scroll {
-  max-height: min(70svh, 760px);
-  margin-right: -4px;
-  padding-right: 4px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 182, 39, 0.7) transparent;
-}
-
-.songs {
-  display: grid;
-  /* Rows as wide as the board, however long a title is (it gets an
-     ellipsis), so the hearts stay in view */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Rows off-screen skip layout and paint until scrolled to */
-.songs > li {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 57px;
-}
-
-/* The song, and its heart beside it */
-.song-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 42px;
-  align-items: center;
-}
-
-.heart {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  color: rgba(255, 243, 214, 0.45);
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: 50%;
-  transition:
-    color 0.15s,
-    transform 0.12s;
-}
-
-.heart svg {
-  width: 22px;
-  height: 22px;
-}
-
-.heart:hover {
-  color: var(--cream);
-}
-
-.heart:active {
-  transform: scale(0.9);
-}
-
-.heart[aria-pressed='true'] {
-  color: var(--pink);
-}
-
-/* The pop when a song is liked (rows, the Pasand button, the cabin's key) */
-.is-popping svg {
-  animation: heart-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-
-@keyframes heart-pop {
-  0% {
-    transform: scale(0.6);
-  }
-  45% {
-    transform: scale(1.35);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.songs-empty {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 28px 12px;
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.chip-button {
-  padding: 0.35em 1em;
-  font: inherit;
-  font-weight: 700;
-  color: var(--ink);
-  cursor: pointer;
-  background: var(--marigold);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  box-shadow: 2px 2px 0 var(--ink);
-}
-
-.song {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 7px 10px;
-  text-align: left;
-  cursor: pointer;
-  background: transparent;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  transition: background-color 0.15s;
-}
-
-.song:hover:not(:disabled) {
-  background: rgba(255, 243, 214, 0.07);
-}
-
-/* The playing song: its whole row, heart included, lights up */
-.song-row.is-current {
-  background: linear-gradient(90deg, rgba(255, 46, 126, 0.3), rgba(255, 46, 126, 0.08));
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 2px var(--pink);
-}
-
-.song:disabled {
-  cursor: default;
-}
-
-.song:disabled .song-text {
-  opacity: 0.6;
-}
-
-.song-num {
-  flex: none;
-  display: grid;
-  place-items: center;
-  /* A pill wide enough for the longest number in the list */
-  min-width: max(34px, calc(var(--num-digits, 2) * 0.62em + 14px));
-  height: 34px;
-  padding: 2px 6px 0;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  line-height: 1;
-  color: var(--ink);
-  background: var(--marigold);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  box-shadow: 2px 2px 0 var(--ink);
-}
-
-.song[aria-current='true'] .song-num {
-  color: var(--cream);
-  background: var(--pink);
-}
-
-.song-text {
-  flex: 1;
-  display: grid;
-  min-width: 0;
-}
-
-.song-title,
-.song-meta {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.song-title {
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.song-meta {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.chip {
-  flex: none;
-  padding: 0.15em 0.6em;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--marigold);
-  border: 1.5px dashed rgba(255, 182, 39, 0.7);
-  border-radius: 999px;
-}
-
-/* A song YouTube wouldn't play this time */
-.chip-broken {
-  color: #ff8a8a;
-  border-color: rgba(255, 138, 138, 0.7);
-}
-
-.eq {
-  flex: none;
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 18px;
-  margin-right: 2px;
-}
-
-.eq span {
-  width: 4px;
-  height: 35%;
-  background: var(--parrot);
-  border-radius: 2px;
-}
-
-.eq span:nth-child(2) {
-  height: 70%;
-}
-
-.eq.is-active span {
-  animation: eq 0.9s ease-in-out infinite alternate;
-}
-
-.eq.is-active span:nth-child(2) {
-  animation-delay: -0.3s;
-}
-
-.eq.is-active span:nth-child(3) {
-  animation-delay: -0.6s;
-}
-
-@keyframes eq {
-  from {
-    height: 20%;
-  }
-  to {
-    height: 100%;
-  }
-}
-
-/* ───────────── Footer: the mudflap ───────────── */
-
-.mudflap {
-  margin-top: auto;
-  padding: 30px 16px 26px;
-  text-align: center;
-  background: var(--night);
-  border-top: 3px solid var(--ink);
-  position: relative;
-}
-
-.mudflap::before {
-  content: '';
-  position: absolute;
-  inset: -11px 0 auto;
-  height: 8px;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--marigold) 0 10px,
-    var(--ink) 10px 20px
-  );
-}
-
-.slogans {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.2em 1em;
-  font-family: var(--font-display);
-  font-size: clamp(1rem, 3vw, 1.25rem);
-  color: var(--marigold);
-}
-
-.slogans .sep {
-  color: var(--pink);
-}
-
-.credit {
-  margin-top: 10px;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
 /* ───────────── Smaller screens ───────────── */
 
-@media (max-width: 900px) {
-  .stage {
+@media (max-width: 880px) {
+  .deck {
     grid-template-columns: minmax(0, 1fr);
-    gap: 48px;
-    max-width: 680px;
+    gap: 12px;
+    width: min(560px, 100%);
+    padding: 10px;
+    border-radius: 22px;
+  }
+
+  .deck-body {
+    padding: 0 4px 2px;
+  }
+
+  .deck-controls {
+    justify-content: center;
+  }
+
+  .deck-transport {
+    justify-content: center;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .deck-extras {
+    justify-content: center;
+    width: 100%;
   }
 }
 
-@media (max-width: 560px) {
-  .stage {
-    padding: 0 16px 48px;
+/* Short laptop screens: the horn moves beside the title so the player fits */
+@media (min-width: 701px) and (max-height: 820px) {
+  .brand {
+    grid-template-columns: auto auto;
+    grid-template-areas:
+      'title horn'
+      'sub horn';
+    align-items: center;
+    justify-content: center;
+    column-gap: clamp(20px, 3vw, 40px);
+    row-gap: 4px;
   }
 
-  .tailgate {
-    border-width: 8px;
+  .brand-title {
+    grid-area: title;
+    font-size: clamp(2.8rem, min(8vw, 10svh), 6rem);
   }
 
-  .corner {
-    width: 34px;
-    height: 34px;
+  .brand-sub {
+    grid-area: sub;
   }
 
-  .corner-tl,
-  .corner-tr {
-    top: -16px;
+  .horn-btn {
+    grid-area: horn;
+    margin-top: 0;
   }
 
-  .corner-bl,
-  .corner-br {
-    bottom: -16px;
+  .truck-spot {
+    min-height: clamp(110px, 20svh, 300px);
   }
 
-  .corner-tl,
-  .corner-bl {
-    left: -16px;
+  .stage-bottom {
+    padding-bottom: 8px;
+  }
+}
+
+@media (max-width: 700px) {
+  /* The truck keeps its shape and the page scrolls to the player */
+  .truck-spot {
+    flex: none;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: 1000 / 400;
+    padding: 0 8px;
   }
 
-  .corner-tr,
-  .corner-br {
-    right: -16px;
+  .tb-btn {
+    min-width: 42px;
+    padding: 9px;
   }
 
-  .tv {
-    margin: 6px 2px;
+  .tb-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
-  .ctrl {
-    width: 52px;
-    height: 52px;
-  }
-
-  .ctrl-main {
-    width: 72px;
-    height: 72px;
-  }
-
-  .route {
-    box-shadow:
-      0 0 0 3px var(--ink),
-      5px 5px 0 3px var(--pink),
-      5px 5px 0 6px var(--ink);
-  }
-
-  .slogans .sep {
+  /* Phones set the volume with their own buttons */
+  .slider-volume {
     display: none;
   }
 
-  .slogans {
-    flex-direction: column;
+  .drawer {
+    inset: auto 0 0;
+    width: 100%;
+    height: 88svh;
+    border-left: 0;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 22px 22px 0 0;
+    transform: translateY(104%);
+  }
+
+  .drawer::before {
+    content: '';
+    flex: none;
+    align-self: center;
+    width: 40px;
+    height: 4px;
+    margin: -4px 0 12px;
+    background: rgb(255 255 255 / 0.25);
+    border-radius: 2px;
+  }
+}
+
+@media (max-width: 420px) {
+  .tb-live-label {
+    display: none;
+  }
+
+  .tb-live {
+    padding: 5px 9px;
+  }
+
+  .tb-left {
+    gap: 8px;
+  }
+
+  .deck-transport {
+    gap: 2px;
   }
 }
