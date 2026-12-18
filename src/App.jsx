@@ -732,16 +732,14 @@ export default function App() {
             {countText}
           </p>
         </div>
-        {view === 'video' && (
-          <button
-            type="button"
-            className="icon-btn drawer-close"
-            onClick={() => setDrawerOpen(false)}
-            aria-label="Gaanon ki list band karo"
-          >
-            <CloseIcon />
-          </button>
-        )}
+        <button
+          type="button"
+          className="icon-btn drawer-close"
+          onClick={() => setDrawerOpen(false)}
+          aria-label="Gaanon ki list band karo"
+        >
+          <CloseIcon />
+        </button>
       </div>
 
       <div className="lists" role="group" aria-label="Kaunse gaane dikhayein">
@@ -894,24 +892,15 @@ export default function App() {
               </div>
             </div>
           </Highway>
-
-          <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
-          <aside
-            className="drawer"
-            ref={drawerRef}
-            tabIndex={-1}
-            inert={!drawerOpen}
-            aria-label="Gaanon ki list"
-          >
-            {songList}
-          </aside>
         </>
       ) : (
         <>
-          {topBar}
           <TruckCabin
+            topBar={topBar}
+            sky={sky}
             screenRef={setScreenSlot}
             song={current}
+            songKey={currentId}
             statusText={statusText}
             moving={status === 'playing'}
             isPlaying={isPlaying}
@@ -919,20 +908,38 @@ export default function App() {
             hasSongs={hasSongs}
             canShuffle={playable.length >= 2}
             shuffle={shuffle}
+            repeat={repeat}
             isFavourite={isFavourite}
             error={errorText}
+            getTimes={getTimes}
+            seek={seek}
+            volume={sound.volume}
+            muted={sound.muted}
+            onVolume={changeVolume}
+            onToggleMute={toggleMute}
             onPrevious={previous}
             onTogglePlay={togglePlay}
             onNext={next}
             onToggleShuffle={toggleShuffle}
+            onToggleRepeat={() => setRepeat((now) => !now)}
             onToggleFavourite={toggleCurrentFavourite}
+            onShowSongs={openSongs}
           />
-          <main className="cabin-list" id="gaane" tabIndex={-1}>
-            {songList}
-          </main>
           <Credits />
         </>
       )}
+
+      {/* The song list slides in from the side (from below on a phone). */}
+      <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+      <aside
+        className="drawer"
+        ref={drawerRef}
+        tabIndex={-1}
+        inert={!drawerOpen}
+        aria-label="Gaanon ki list"
+      >
+        {songList}
+      </aside>
 
       {/* One YouTube player for both views. It stays put in the DOM (moving an
           iframe reloads it) and is laid over the current view's screen box. */}

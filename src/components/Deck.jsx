@@ -24,7 +24,7 @@ function clock(seconds) {
  * How far into the song, as a slider you can drag. Reads the player a few
  * times a second while it plays; on its own so only this part re-renders.
  */
-function Progress({ getTimes, seek, playing, songKey }) {
+export function Progress({ getTimes, seek, playing, songKey }) {
   const [times, setTimes] = useState({ current: 0, duration: 0, key: songKey })
   const [dragging, setDragging] = useState(null)
 
@@ -72,7 +72,7 @@ function Progress({ getTimes, seek, playing, songKey }) {
   )
 }
 
-function Volume({ volume, muted, onVolume, onToggleMute }) {
+export function Volume({ volume, muted, onVolume, onToggleMute }) {
   const level = muted ? 0 : volume
   return (
     <div className="volume">

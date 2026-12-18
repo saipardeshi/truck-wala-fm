@@ -1,6 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { honk } from '../horn.js'
 import { curveAt } from '../road.js'
+import {
+  Coil,
+  Diya,
+  Extinguisher,
+  Fan,
+  Garland,
+  RoofPaint,
+  SteeringWheel,
+  Tassels,
+  Valance,
+} from './CabDecor.jsx'
+import { Progress, Volume } from './Deck.jsx'
 import {
   HeartIcon,
   ListIcon,
@@ -9,10 +21,9 @@ import {
   PlayIcon,
   PrevIcon,
   RainIcon,
+  RepeatIcon,
   ShuffleIcon,
-  SkyIcon,
 } from './Icons.jsx'
-import Jhalar from './Jhalar.jsx'
 import RoadView from './RoadView.jsx'
 import './TruckCabin.css'
 
@@ -59,27 +70,6 @@ function saveTrip(trip) {
   }
 }
 
-// ─── Time of day ──────────────────────────────────────────────────────────
-
-const SKIES = ['din', 'shaam', 'raat']
-const SKY_NAME = { din: 'Din', shaam: 'Shaam', raat: 'Raat' }
-
-function skyAt(date) {
-  const hour = date.getHours()
-  if (hour >= 6 && hour < 17) return 'din'
-  if (hour >= 17 && hour < 19) return 'shaam'
-  return 'raat'
-}
-
-function useClockSky() {
-  const [sky, setSky] = useState(() => skyAt(new Date()))
-  useEffect(() => {
-    const timer = setInterval(() => setSky(skyAt(new Date())), 60_000)
-    return () => clearInterval(timer)
-  }, [])
-  return sky
-}
-
 // ─── Small helpers ────────────────────────────────────────────────────────
 
 function travelTime(km) {
@@ -91,26 +81,28 @@ function travelTime(km) {
   return rest ? `${h} ${rest} min` : h
 }
 
-// Speedometer: 0 km/h points 120° left of straight up, 120 km/h 120° right.
-const gaugePoint = (kmh, radius) => {
-  const angle = ((-120 + kmh * 2) * Math.PI) / 180
+// Speedometer: a half dial seen through the top of the steering wheel,
+// 0 km/h at the far left and 120 km/h at the far right.
+const dialAngle = (kmh) => -90 + kmh * 1.5
+const dialPoint = (kmh, radius) => {
+  const angle = (dialAngle(kmh) * Math.PI) / 180
   return `${(Math.sin(angle) * radius).toFixed(1)} ${(-Math.cos(angle) * radius).toFixed(1)}`
 }
-const GAUGE_RED = `M${gaugePoint(100, 84)} A84 84 0 0 1 ${gaugePoint(120, 84)}`
+const GAUGE_RED = `M${dialPoint(100, 72)} A72 72 0 0 1 ${dialPoint(120, 72)}`
 
 const GAUGE_TICKS = Array.from({ length: 13 }, (_, i) => {
-  const angle = ((-120 + i * 20) * Math.PI) / 180
+  const angle = (dialAngle(i * 10) * Math.PI) / 180
   const major = i % 2 === 0
-  const inner = major ? 70 : 76
+  const inner = major ? 60 : 66
   return {
     value: i * 10,
     major,
-    x1: Math.sin(angle) * inner,
-    y1: -Math.cos(angle) * inner,
-    x2: Math.sin(angle) * 84,
-    y2: -Math.cos(angle) * 84,
-    lx: Math.sin(angle) * 57,
-    ly: -Math.cos(angle) * 57 + 5,
+    x1: (Math.sin(angle) * inner).toFixed(1),
+    y1: (-Math.cos(angle) * inner).toFixed(1),
+    x2: (Math.sin(angle) * 72).toFixed(1),
+    y2: (-Math.cos(angle) * 72).toFixed(1),
+    lx: (Math.sin(angle) * 48).toFixed(1),
+    ly: (-Math.cos(angle) * 48 + 4).toFixed(1),
   }
 })
 
@@ -135,16 +127,57 @@ function NimbuMirchi() {
   )
 }
 
+/** Everything around and on the glass. Static, so it's drawn once. */
+const GlassDecor = memo(function GlassDecor() {
+  return (
+    <div className="glass-decor" aria-hidden="true">
+      <span className="glass-shine" />
+      <span className="pillar pillar-left" />
+      <span className="pillar pillar-right" />
+      <Valance />
+      <Tassels />
+      <div className="mirror">
+        <span className="mirror-glass" />
+        <NimbuMirchi />
+      </div>
+      <Fan />
+      <Coil />
+      <Extinguisher />
+      <p className="glass-sticker" lang="hi">
+        शुभ
+        <br />
+        यात्रा
+      </p>
+    </div>
+  )
+})
+
+/** The dashboard itself: its paint, the velvet mat, the garland and the diya. */
+const DashDecor = memo(function DashDecor() {
+  return (
+    <div className="dash-decor" aria-hidden="true">
+      <span className="dash-body" />
+      <span className="dash-mat" />
+      <Garland />
+      <Diya />
+    </div>
+  )
+})
+
 /**
- * The radio seen from the driver's seat: the road ahead through the
- * windshield, and a dashboard with the stereo (its screen is where the
- * YouTube player sits), the trip to Junnar, a speedometer and the horn.
+ * The radio seen from the driver's seat of a decorated truck: the road
+ * through the windshield under a printed curtain and swinging pompoms, and
+ * a dashboard with the stereo (its screen is where the YouTube player
+ * sits), the trip to Junnar and the steering wheel, whose middle is the horn.
  *
  * The truck drives only while a song plays: pause the song and it stops.
  */
 export default function TruckCabin({
+  topBar,
+  sky,
   screenRef,
   song,
+  songKey,
   statusText,
   moving,
   isPlaying,
@@ -152,22 +185,28 @@ export default function TruckCabin({
   hasSongs,
   canShuffle,
   shuffle,
+  repeat,
   isFavourite,
   error,
+  getTimes,
+  seek,
+  volume,
+  muted,
+  onVolume,
+  onToggleMute,
   onPrevious,
   onTogglePlay,
   onNext,
   onToggleShuffle,
+  onToggleRepeat,
   onToggleFavourite,
+  onShowSongs,
 }) {
   const [trip, setTrip] = useState(loadTrip)
   const [rain, setRain] = useState(false)
-  const [skyChoice, setSkyChoice] = useState('auto')
   const [honking, setHonking] = useState(false)
   const [toast, setToast] = useState(null)
   const [confirmRestart, setConfirmRestart] = useState(false)
-  const clockSky = useClockSky()
-  const sky = skyChoice === 'auto' ? clockSky : skyChoice
 
   // The engine works on refs; React state follows in 100 m steps.
   const distanceRef = useRef(trip.meters)
@@ -178,6 +217,7 @@ export default function TruckCabin({
   const speedRef = useRef(null)
   const wheelRef = useRef(null)
   const passedRef = useRef(-1)
+  const honkTimer = useRef(0)
 
   useEffect(() => {
     movingRef.current = moving
@@ -226,7 +266,7 @@ export default function TruckCabin({
         roadRef.current?.draw(d, dt, speed / 3.6)
         drawnAt = now
       }
-      needleRef.current?.setAttribute('transform', `rotate(${(-120 + speed * 2).toFixed(1)})`)
+      needleRef.current?.setAttribute('transform', `rotate(${dialAngle(speed).toFixed(1)})`)
       if (speedRef.current) speedRef.current.textContent = String(Math.round(speed))
       if (wheelRef.current) wheelRef.current.style.rotate = `${(curveAt(d) * 60000).toFixed(1)}deg`
 
@@ -272,6 +312,8 @@ export default function TruckCabin({
     return () => clearTimeout(timer)
   }, [confirmRestart])
 
+  useEffect(() => () => clearTimeout(honkTimer.current), [])
+
   const startLeg = (leg) => {
     legRef.current = leg
     distanceRef.current = 0
@@ -289,19 +331,8 @@ export default function TruckCabin({
   const pressHorn = () => {
     honk()
     setHonking(true)
-    setTimeout(() => setHonking(false), 450)
-  }
-
-  const cycleSky = () => {
-    const order = ['auto', ...SKIES]
-    setSkyChoice(order[(order.indexOf(skyChoice) + 1) % order.length])
-  }
-
-  // Scrolls to the song list and moves keyboard focus there too.
-  const showSongs = () => {
-    const list = document.getElementById('gaane')
-    list?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    list?.focus({ preventScroll: true })
+    clearTimeout(honkTimer.current)
+    honkTimer.current = setTimeout(() => setHonking(false), 450)
   }
 
   const ledText = song
@@ -315,6 +346,18 @@ export default function TruckCabin({
       aria-label="Truck ke andar se"
     >
       <h1 className="sr-only">Truck Wala FM · ट्रक वाला FM</h1>
+
+      {/* ── Roof: the painted ceiling, the top bar and the name board ── */}
+      <div className="cab-roof">
+        <RoofPaint />
+        {topBar}
+        <div className="cab-board" aria-hidden="true">
+          <span className="cab-name" lang="hi">
+            जुन्नर एक्सप्रेस
+          </span>
+        </div>
+        <span className="cab-leds" aria-hidden="true" />
+      </div>
 
       {/* ── Windshield ── */}
       <div className="windshield">
@@ -331,16 +374,7 @@ export default function TruckCabin({
           <span className="wiper wiper-right" />
         </div>
 
-        <div className="cab-frame" aria-hidden="true">
-          <div className="cab-header">
-            <span className="cab-name">Junnar Express</span>
-          </div>
-          <Jhalar />
-          <div className="mirror">
-            <span className="mirror-glass" />
-            <NimbuMirchi />
-          </div>
-        </div>
+        <GlassDecor />
 
         {!driving && !arrived && hasSongs && (
           <p className="paused-hint">
@@ -380,11 +414,11 @@ export default function TruckCabin({
       </div>
 
       {/* ── Dashboard ── */}
-      <div className="dashboard">
-        <span className="garland" aria-hidden="true" />
+      <div className="dash">
+        <DashDecor />
 
         <div className="dash-grid">
-          {/* Trip card, on the glovebox */}
+          {/* The route chart, taped to the glovebox */}
           <section className="trip-card" aria-labelledby="trip-title">
             <p className="trip-kicker">Aaj ka route</p>
             <h2 id="trip-title" className="trip-title">
@@ -405,8 +439,8 @@ export default function TruckCabin({
                 </span>
               ))}
               <svg className="trip-truck" viewBox="0 0 32 20" aria-hidden="true" focusable="false">
-                <rect x="1" y="2" width="19" height="12" rx="1.5" fill="#ff2e7e" stroke="#1a0b2e" strokeWidth="1.6" />
-                <path d="M20 6h6l4 4v4H20Z" fill="#ffb627" stroke="#1a0b2e" strokeWidth="1.6" strokeLinejoin="round" />
+                <rect x="1" y="2" width="19" height="12" rx="1.5" fill="#e0561c" stroke="#1a0b2e" strokeWidth="1.6" />
+                <path d="M20 6h6l4 4v4H20Z" fill="#12a4d9" stroke="#1a0b2e" strokeWidth="1.6" strokeLinejoin="round" />
                 <circle cx="7" cy="16" r="3" fill="#1a0b2e" />
                 <circle cx="25" cy="16" r="3" fill="#1a0b2e" />
               </svg>
@@ -428,11 +462,15 @@ export default function TruckCabin({
               </p>
             )}
             <p className="trip-state">
-              {driving
-                ? `Truck chal raha hai · ${CRUISE} km/h`
-                : arrived
-                  ? 'Truck khada hai, safar poora'
-                  : 'Truck ruka hai · gaana chalao'}
+              {driving ? (
+                <>
+                  Truck chal raha hai · <span className="trip-speed" ref={speedRef} /> km/h
+                </>
+              ) : arrived ? (
+                'Truck khada hai, safar poora'
+              ) : (
+                'Truck ruka hai · gaana chalao'
+              )}
             </p>
 
             <div className="cab-switches">
@@ -445,174 +483,164 @@ export default function TruckCabin({
                 <RainIcon />
                 Baarish
               </button>
-              <button
-                type="button"
-                className="cab-switch"
-                onClick={cycleSky}
-                aria-label={`Samay: ${skyChoice === 'auto' ? `apne aap (${SKY_NAME[sky]})` : SKY_NAME[sky]}. Badalne ke liye dabao`}
-              >
-                <SkyIcon />
-                {skyChoice === 'auto' ? `${SKY_NAME[sky]} · auto` : SKY_NAME[sky]}
-              </button>
-              <button type="button" className="cab-switch only-narrow" onClick={pressHorn}>
-                Horn bajao
-              </button>
               <button type="button" className="cab-switch" onClick={restart}>
                 {confirmRestart ? 'Pakka? Phir dabao' : 'Shuru se'}
               </button>
+              <p className="sticker">Buri nazar wale tera muh kala</p>
             </div>
-
-            <p className="sticker">Buri nazar wale tera muh kala</p>
           </section>
 
-          {/* Stereo, in the middle of the dashboard */}
+          {/* The stereo, in the middle of the dashboard */}
           <section className="stereo" aria-label="Truck ka stereo">
-            <div className="stereo-top">
-              <span className="stereo-brand">TWFM 90.5</span>
-              <span className={isPlaying ? 'on-air is-live' : 'on-air'}>On Air</span>
-              <span className="stereo-status">{statusText}</span>
-            </div>
-
             {/* The YouTube player is laid over this box. */}
             <div className="dash-tv" ref={screenRef} />
 
-            <p className="sr-only" aria-live="polite">
-              {song ? `Ab baj raha hai: ${song.title}${song.film ? `, ${song.film}` : ''}` : ''}
-            </p>
-            <div className="led-row">
-              <div className={isPlaying ? 'led is-playing' : 'led'} aria-hidden="true">
-                <span className="led-track">
-                  <span>{ledText}</span>
-                  <span>{ledText}</span>
-                </span>
+            <div className="stereo-panel">
+              <div className="stereo-top">
+                <span className="stereo-brand">TWFM 90.5</span>
+                <span className={isPlaying ? 'on-air is-live' : 'on-air'}>On Air</span>
+                <span className="stereo-status">{statusText}</span>
               </div>
-              <button
-                type="button"
-                className="led-heart"
-                onClick={onToggleFavourite}
-                disabled={!song?.youtubeId}
-                aria-pressed={isFavourite}
-                aria-label="Pasand"
-                title={isFavourite ? 'Pasand se hatao' : 'Pasand mein rakho'}
-              >
-                <HeartIcon filled={isFavourite} />
-              </button>
-            </div>
 
-            {error && (
-              <p className="np-error" role="alert">
-                {error}
+              <p className="sr-only" aria-live="polite">
+                {song ? `Ab baj raha hai: ${song.title}${song.film ? `, ${song.film}` : ''}` : ''}
               </p>
-            )}
+              <div className="led-row">
+                <div className={isPlaying ? 'led is-playing' : 'led'} aria-hidden="true">
+                  <span className="led-track">
+                    <span>{ledText}</span>
+                    <span>{ledText}</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="led-heart"
+                  onClick={onToggleFavourite}
+                  disabled={!song?.youtubeId}
+                  aria-pressed={isFavourite}
+                  aria-label="Pasand"
+                  title={isFavourite ? 'Pasand se hatao' : 'Pasand mein rakho'}
+                >
+                  <HeartIcon filled={isFavourite} />
+                </button>
+              </div>
 
-            <div className="stereo-buttons">
-              <button
-                type="button"
-                className="knob"
-                onClick={onPrevious}
-                disabled={!hasSongs}
-                aria-label="Previous song"
-              >
-                <PrevIcon />
-              </button>
-              <button
-                type="button"
-                className="knob knob-main"
-                onClick={onTogglePlay}
-                disabled={!ready}
-                aria-label={isPlaying ? 'Pause' : 'Play'}
-              >
-                {isPlaying ? <PauseIcon /> : <PlayIcon />}
-              </button>
-              <button
-                type="button"
-                className="knob"
-                onClick={onNext}
-                disabled={!hasSongs}
-                aria-label="Next song"
-              >
-                <NextIcon />
-              </button>
-            </div>
+              {error && (
+                <p className="np-error" role="alert">
+                  {error}
+                </p>
+              )}
 
-            <div className="stereo-modes">
-              <button
-                type="button"
-                className="mode"
-                onClick={onToggleShuffle}
-                disabled={!canShuffle}
-                aria-pressed={shuffle}
-              >
-                <ShuffleIcon />
-                Shuffle
-                <span className="mode-state" aria-hidden="true">
-                  {shuffle ? 'On' : 'Off'}
-                </span>
-              </button>
-              <button type="button" className="mode" onClick={showSongs}>
-                <ListIcon />
-                Gaane chuno
-              </button>
+              <Progress getTimes={getTimes} seek={seek} playing={isPlaying} songKey={songKey} />
+
+              <div className="stereo-buttons">
+                <button
+                  type="button"
+                  className="knob knob-small"
+                  onClick={onToggleShuffle}
+                  disabled={!canShuffle}
+                  aria-pressed={shuffle}
+                  aria-label="Shuffle"
+                >
+                  <ShuffleIcon />
+                </button>
+                <button
+                  type="button"
+                  className="knob"
+                  onClick={onPrevious}
+                  disabled={!hasSongs}
+                  aria-label="Pichhla gaana"
+                >
+                  <PrevIcon />
+                </button>
+                <button
+                  type="button"
+                  className="knob knob-main"
+                  onClick={onTogglePlay}
+                  disabled={!ready}
+                  aria-label={isPlaying ? 'Roko' : 'Chalao'}
+                >
+                  {isPlaying ? <PauseIcon /> : <PlayIcon />}
+                </button>
+                <button
+                  type="button"
+                  className="knob"
+                  onClick={onNext}
+                  disabled={!hasSongs}
+                  aria-label="Agla gaana"
+                >
+                  <NextIcon />
+                </button>
+                <button
+                  type="button"
+                  className="knob knob-small"
+                  onClick={onToggleRepeat}
+                  disabled={!hasSongs}
+                  aria-pressed={repeat}
+                  aria-label="Yahi gaana dobara"
+                >
+                  <RepeatIcon />
+                </button>
+              </div>
+
+              <div className="stereo-foot">
+                <button type="button" className="stereo-list" onClick={onShowSongs}>
+                  <ListIcon />
+                  Gaane chuno
+                </button>
+                <Volume volume={volume} muted={muted} onVolume={onVolume} onToggleMute={onToggleMute} />
+              </div>
             </div>
           </section>
 
-          {/* Driver's side: speedometer behind the steering wheel */}
+          {/* The driver's side: the speedometer through the top of the wheel */}
           <section className="driver" aria-label="Speed aur horn">
-            <svg className="gauge" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
-              <circle className="gauge-face" r="96" />
-              <circle className="gauge-rim" r="90" />
-              <path className="gauge-red" d={GAUGE_RED} />
-              {GAUGE_TICKS.map((tick) => (
-                <g key={tick.value}>
-                  <line
-                    className={tick.major ? 'gauge-tick is-major' : 'gauge-tick'}
-                    x1={tick.x1.toFixed(1)}
-                    y1={tick.y1.toFixed(1)}
-                    x2={tick.x2.toFixed(1)}
-                    y2={tick.y2.toFixed(1)}
-                  />
-                  {tick.major && (
-                    <text className="gauge-num" x={tick.lx.toFixed(1)} y={tick.ly.toFixed(1)}>
-                      {tick.value}
-                    </text>
-                  )}
+            <div className="steer">
+              <svg className="gauge" viewBox="-80 -80 160 86" aria-hidden="true" focusable="false">
+                <path className="gauge-hood" d="M-80 6V0A80 80 0 0 1 80 0V6Z" />
+                <path className="gauge-face" d="M-76 2V0A76 76 0 0 1 76 0V2Z" />
+                <path className="gauge-red" d={GAUGE_RED} />
+                {GAUGE_TICKS.map((tick) => (
+                  <g key={tick.value}>
+                    <line
+                      className={tick.major ? 'gauge-tick is-major' : 'gauge-tick'}
+                      x1={tick.x1}
+                      y1={tick.y1}
+                      x2={tick.x2}
+                      y2={tick.y2}
+                    />
+                    {tick.major && (
+                      <text className="gauge-num" x={tick.lx} y={tick.ly}>
+                        {tick.value}
+                      </text>
+                    )}
+                  </g>
+                ))}
+                <text className="gauge-unit" y="-22">
+                  km/h
+                </text>
+                <g ref={needleRef}>
+                  <path className="needle" d="M-2.6 6 L0 -68 L2.6 6Z" />
                 </g>
-              ))}
-              <text className="gauge-speed" y="34" ref={speedRef} />
-              <text className="gauge-unit" y="48">
-                km/h
-              </text>
-              <g ref={needleRef}>
-                <path className="needle" d="M-3.5 12 L0 -78 L3.5 12Z" />
-              </g>
-              <circle className="needle-cap" r="8" />
-              <text className="gauge-odo" y="76">
-                {km.toFixed(1).padStart(5, '0')} km
-              </text>
-            </svg>
-
-            <div className="steering" aria-hidden="true">
-              <svg viewBox="-170 -170 340 340" focusable="false" ref={wheelRef}>
-                <circle className="wheel-rim" r="150" />
-                <circle className="wheel-grip" r="150" />
-                <path className="wheel-spoke" d="M-146 -6 C-90 -14 -40 -30 0 -30 C40 -30 90 -14 146 -6 L146 14 C90 10 40 6 0 6 C-40 6 -90 10 -146 14Z" />
-                <path className="wheel-spoke" d="M-16 20 L-24 148 L24 148 L16 20Z" />
+                <circle className="needle-cap" r="6" />
               </svg>
+
+              <div className="wheel-turn" ref={wheelRef}>
+                <SteeringWheel />
+              </div>
+
+              <button
+                type="button"
+                className={honking ? 'horn is-honking' : 'horn'}
+                onClick={pressHorn}
+                aria-label="Horn bajao"
+                title="Horn bajao"
+              >
+                <span aria-hidden="true">HORN</span>
+              </button>
             </div>
-            <button
-              type="button"
-              className={honking ? 'horn is-honking' : 'horn'}
-              onClick={pressHorn}
-              aria-label="Horn bajao"
-            >
-              <span aria-hidden="true">HORN</span>
-            </button>
           </section>
         </div>
-
-        <p className="dash-paint" aria-hidden="true">
-          Horn OK Please
-        </p>
       </div>
     </section>
   )
